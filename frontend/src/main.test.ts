@@ -34,6 +34,7 @@ describe("initApp", () => {
     // While the network request is still in-flight (e.g., slow 3G),
     // show loadingData and do not show the empty-state notice.
     expect(root.textContent).toContain(t("loadingData"));
+    expect(root.querySelector(".loading-spinner")).not.toBeNull();
     expect(root.querySelector(".no-records-notice")).toBeNull();
     expect(root.textContent).not.toContain(t("noRecordsFound"));
 
@@ -61,6 +62,7 @@ describe("initApp", () => {
     await initPromise;
 
     expect(root.textContent).not.toContain(t("loadingData"));
+    expect(root.querySelector(".loading-spinner")).toBeNull();
     expect(root.querySelector(".no-records-notice")).toBeNull();
     expect(root.querySelector(".county-name-cell")?.textContent).toBe(
       "Abbeville",
@@ -113,5 +115,19 @@ describe("initApp", () => {
     await initPromise;
 
     expect(root.querySelectorAll("path.county-path")).toHaveLength(46);
+  });
+
+  it("removes the spinner and shows an error when the gold API is unreachable", async () => {
+    vi.spyOn(
+      clearanceDataService,
+      "loadGoldCaseloadRecords",
+    ).mockRejectedValueOnce(new Error("Network error"));
+
+    await initApp(root);
+
+    expect(root.querySelector(".loading-spinner")).toBeNull();
+    expect(root.querySelector(".error-banner")?.textContent).toBe(
+      t("errorLoadingData"),
+    );
   });
 });

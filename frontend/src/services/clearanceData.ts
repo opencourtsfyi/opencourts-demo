@@ -2,7 +2,8 @@ import {
   CASELOAD_METRICS,
   DATE_SELECTION_CONSTRAINTS,
   DEFAULT_REPORT_PERIOD,
-  GOLD_DATA_PATH,
+  FETCH_CREDENTIALS_OMIT,
+  GOLD_API_URL,
 } from "../constants/clearanceThresholds";
 import type { YearMonth } from "../utils/formatters";
 
@@ -162,9 +163,9 @@ export function aggregateClearanceRates(
 }
 
 export async function loadGoldCaseloadRecords(
-  url: string = GOLD_DATA_PATH,
+  url: string = GOLD_API_URL,
 ): Promise<GoldCaseloadRecord[]> {
-  const response = await fetch(url);
+  const response = await fetch(url, { credentials: FETCH_CREDENTIALS_OMIT });
   if (!response.ok) {
     throw new Error(`Failed to load Gold JSON (${response.status})`);
   }

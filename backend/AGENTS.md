@@ -5,6 +5,15 @@ Backend service web api
 
 ## Tech Stack
 - **Languages:** Python
+- **Framework:** Flask
+- **Testing:** pytest, ruff, ty
+
+## Commands
+- **Install (dev):** `python -m venv .venv` then activate and `pip install -r requirements-dev.txt`
+- **Run:** `python src/app.py` (from `backend/`)
+- **Test:** `pytest`
+- **Lint:** `ruff check src tests`
+- **Typecheck:** `ty check`
 
 ## Boundaries
 

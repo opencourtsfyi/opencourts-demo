@@ -25,6 +25,8 @@ cd frontend
 npm install
 ```
 
+The map loads Gold caseload records from the Flask API at `http://localhost:5000/api/gold/` (see [`backend/README.md`](../backend/README.md)). Start the backend before `npm run dev`. Override the URL with `VITE_GOLD_API_URL` if needed. No authentication headers are sent.
+
 ## Available Scripts
 
 Run these scripts from within the `frontend/` directory:

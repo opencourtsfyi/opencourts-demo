@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import {
+  FETCH_CREDENTIALS_OMIT,
+  GOLD_API_URL,
+} from "../constants/clearanceThresholds";
+import {
   aggregateClearanceRates,
   getDefaultDateRange,
   loadGoldCaseloadRecords,
@@ -347,6 +351,22 @@ describe("clearanceData service", () => {
 
       const records = await loadGoldCaseloadRecords("/data/test.json");
       expect(records).toEqual(mockRecords);
+      expect(globalThis.fetch).toHaveBeenCalledWith("/data/test.json", {
+        credentials: FETCH_CREDENTIALS_OMIT,
+      });
+    });
+
+    it("fetches the Flask gold API by default without auth credentials", async () => {
+      vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
+        ok: true,
+        json: async () => [],
+      } as Response);
+
+      await loadGoldCaseloadRecords();
+
+      expect(globalThis.fetch).toHaveBeenCalledWith(GOLD_API_URL, {
+        credentials: FETCH_CREDENTIALS_OMIT,
+      });
     });
 
     it("throws error when fetch response is not ok", async () => {

@@ -14,7 +14,7 @@
   "tableHeaderRate": "Clearance Rate",
   "noDataLabel": "N/A",
   "loadingData": "Loading clearance rate data...",
-  "errorLoadingData": "Unable to load clearance rate data.",
+  "errorLoadingData": "Unable to load clearance rate data. Check that the API is running.",
   "startDateLabel": "Start Date",
   "endDateLabel": "End Date",
   "noRecordsFound": "No records found",
