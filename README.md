@@ -8,6 +8,13 @@ A fullstack demonstration of opencourts.
 - **[uv](https://docs.astral.sh/uv/getting-started/installation/)** — Python version and dependency management (`etl/.python-version`, `etl/pyproject.toml`, `etl/uv.lock`). Run `cd etl && uv sync --locked` to create the local `.venv` using the locked dependencies in the `etl/pyproject.toml`.
 - **[fnm](https://github.com/Schniz/fnm#installation)** — Node.js version management ([`frontend/.node-version`](frontend/.node-version)). Run `cd frontend && fnm use` to install & use the correct Node.js version. Then to install dependencies using the lockfile, run `npm ci`.
 
+## Local demo (frontend + API)
+
+1. Start the Flask API from [`backend/`](backend/README.md) (`python src/app.py` — `http://127.0.0.1:5000/api/gold/`).
+2. In another terminal, start the Vite app from [`frontend/`](frontend/README.md) (`npm run dev` — `http://localhost:5173`).
+
+The browser fetches Gold records cross-origin from the API. CORS is allowed from `http://localhost:5173` and no authentication is required.
+
 ## Project Structure
 - [`etl/`](etl/README.md): Local-only data pipeline transforming annual court reports into clean data.
 - [`backend/`](backend/README.md): Python Flask web API for browsing and downloading data.

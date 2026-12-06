@@ -1,7 +1,12 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { mockGoldApi, mockGoldApiFailure } from "./mockGoldApi";
 
 test.describe("Map View", () => {
+  test.beforeEach(async ({ page }) => {
+    await mockGoldApi(page);
+  });
+
   test("loads the map page", async ({ page }) => {
     //Arrange
 
@@ -39,6 +44,20 @@ test.describe("Map View", () => {
     const faviconResponse = await page.request.get("/favicon.svg");
     expect(faviconResponse.status()).toBe(200);
     expect(await faviconResponse.text()).toContain("<svg");
+  });
+
+  test("shows an error when the gold API is unreachable", async ({ page }) => {
+    await mockGoldApiFailure(page);
+    await page.goto("/");
+
+    await expect(page.locator(".error-banner").first()).toBeVisible();
+    await expect(page.locator(".error-banner").first()).toHaveText(
+      "Unable to load clearance rate data. Check that the API is running.",
+    );
+    await expect(page.locator(".loading-spinner")).toHaveCount(0);
+
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(results.violations).toEqual([]);
   });
 
   test("stacks legend items vertically on narrow screens (e.g. mobile viewport)", async ({
@@ -199,24 +218,17 @@ test.describe("Map View", () => {
     test('if the data table does not have data for a given date range, indicate "No records found"', async ({
       page,
     }) => {
-      // Intercept data request to return data with no records matching the selected range
-      await page.route("**/data/caseloads_sample.json", async (route) => {
-        await route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: JSON.stringify([
-            {
-              file: "test.csv",
-              category: "NonEstate",
-              month: 7,
-              year: 2025,
-              county: "Aiken",
-              metric: "Added",
-              value: 10,
-            },
-          ]),
-        });
-      });
+      await mockGoldApi(page, [
+        {
+          file: "test.csv",
+          category: "NonEstate",
+          month: 7,
+          year: 2025,
+          county: "Aiken",
+          metric: "Added",
+          value: 10,
+        },
+      ]);
 
       await page.goto("/");
 
@@ -228,14 +240,7 @@ test.describe("Map View", () => {
     test("if there is no data, disable the date selectors and indicate no records found", async ({
       page,
     }) => {
-      // Intercept data request to return empty array
-      await page.route("**/data/caseloads_sample.json", async (route) => {
-        await route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: JSON.stringify([]),
-        });
-      });
+      await mockGoldApi(page, []);
 
       await page.goto("/");
 
@@ -524,13 +529,7 @@ test.describe("Map View", () => {
     test("[A11y] passes axe-core scan when no records are found", async ({
       page,
     }) => {
-      await page.route("**/data/caseloads_sample.json", async (route) => {
-        await route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: JSON.stringify([]),
-        });
-      });
+      await mockGoldApi(page, []);
 
       await page.goto("/");
       await expect(page.locator("body")).toContainText(/no records found/i);

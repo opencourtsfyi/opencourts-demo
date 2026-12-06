@@ -74,6 +74,7 @@ describe("App Integration", () => {
     const errorBanner = root.querySelector(".error-banner");
     expect(errorBanner).not.toBeNull();
     expect(errorBanner?.textContent).toBe(t("errorLoadingData"));
+    expect(root.querySelector(".loading-spinner")).toBeNull();
   });
 
   it("reloads map and table when date range selector is changed across multi-year data", async () => {

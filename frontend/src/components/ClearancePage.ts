@@ -23,6 +23,7 @@ export interface ClearancePageOptions {
   availableRange?: DateRangeFilter;
   disabled?: boolean;
   loading?: boolean;
+  loadError?: boolean;
   topology?: ScTopology;
   onDateRangeChange?: (newRange: DateRangeFilter) => void;
   selectedCounty?: string | null;
@@ -72,6 +73,32 @@ function createLegend(): HTMLElement {
   return legendContainer;
 }
 
+function createLoadingIndicator(): HTMLElement {
+  const wrapper = document.createElement("div");
+  wrapper.className = "data-loading";
+  wrapper.setAttribute("role", "status");
+  wrapper.setAttribute("aria-live", "polite");
+
+  const spinner = document.createElement("span");
+  spinner.className = "loading-spinner";
+  spinner.setAttribute("aria-hidden", "true");
+
+  const label = document.createElement("span");
+  label.className = "loading-label";
+  label.textContent = t("loadingData");
+
+  wrapper.append(spinner, label);
+  return wrapper;
+}
+
+function createLoadErrorMessage(): HTMLParagraphElement {
+  const errorEl = document.createElement("p");
+  errorEl.className = "data-load-error error-banner";
+  errorEl.setAttribute("role", "alert");
+  errorEl.textContent = t("errorLoadingData");
+  return errorEl;
+}
+
 export function renderClearancePage(
   container: HTMLElement,
   options: ClearancePageOptions,
@@ -87,14 +114,16 @@ export function renderClearancePage(
   } = options;
 
   const isLoading = options.loading ?? false;
+  const hasLoadError = options.loadError ?? false;
   let currentSelectedCounty: string | null = initialSelectedCounty;
 
   const isDataEmpty =
     !isLoading &&
+    !hasLoadError &&
     (options.disabled ??
       (summaries.length === DATE_SELECTION_CONSTRAINTS.EMPTY_COUNT &&
         !options.availableRange));
-  const isSelectorDisabled = isLoading || isDataEmpty;
+  const isSelectorDisabled = isLoading || isDataEmpty || hasLoadError;
 
   let main = container.querySelector<HTMLElement>(".clearance-page");
   if (!main) {
@@ -203,6 +232,7 @@ export function renderClearancePage(
     main.appendChild(mapSection);
   }
   mapSection.replaceChildren();
+  mapSection.setAttribute("aria-busy", isLoading ? "true" : "false");
   const mapDateRange = document.createElement("p");
   mapDateRange.className = "map-date-range";
   mapDateRange.textContent = isLoading
@@ -215,7 +245,14 @@ export function renderClearancePage(
     currentSelectedCounty,
     (county) => syncSelection(county),
   );
-  mapSection.append(mapDateRange, svgMap);
+  if (isLoading) {
+    svgMap.classList.add("hidden");
+    mapSection.append(mapDateRange, createLoadingIndicator(), svgMap);
+  } else if (hasLoadError) {
+    mapSection.append(mapDateRange, createLoadErrorMessage());
+  } else {
+    mapSection.append(mapDateRange, svgMap);
+  }
 
   const tableSection =
     main.querySelector<HTMLElement>(".table-section") ??
@@ -225,6 +262,7 @@ export function renderClearancePage(
     main.appendChild(tableSection);
   }
   tableSection.replaceChildren();
+  tableSection.setAttribute("aria-busy", isLoading ? "true" : "false");
   const tableDateRange = document.createElement("p");
   const table = renderCountyRateTable(
     summaries,
@@ -233,7 +271,14 @@ export function renderClearancePage(
     currentSelectedCounty,
     (county) => syncSelection(county),
   );
-  tableSection.append(tableDateRange, table);
+  if (isLoading) {
+    table.classList.add("hidden");
+    tableSection.append(tableDateRange, createLoadingIndicator(), table);
+  } else if (hasLoadError) {
+    tableSection.append(tableDateRange, createLoadErrorMessage());
+  } else {
+    tableSection.append(tableDateRange, table);
+  }
 
   const handleOutsideClick = (event: MouseEvent) => {
     const target = event.target as Node | null;

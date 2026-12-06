@@ -203,6 +203,15 @@ describe("ClearancePage component", () => {
 
     const mapDateRangeDuringLoad = root.querySelector(".map-date-range");
     expect(mapDateRangeDuringLoad?.textContent).toBe(t("loadingData"));
+    expect(root.querySelectorAll(".loading-spinner")).toHaveLength(2);
+    expect(root.querySelector(".map-box .data-loading")).not.toBeNull();
+    expect(root.querySelector(".table-section .data-loading")).not.toBeNull();
+    expect(
+      root.querySelector("svg.choropleth-svg")?.classList.contains("hidden"),
+    ).toBe(true);
+    expect(
+      root.querySelector("table.clearance-table")?.classList.contains("hidden"),
+    ).toBe(true);
 
     renderClearancePage(root, {
       summaries: sampleSummaries,
@@ -217,6 +226,27 @@ describe("ClearancePage component", () => {
     expect(mapDateRangeAfterLoad?.textContent).toMatch(
       /July 2024\s+to\s+June 2025/i,
     );
+    expect(root.querySelector(".loading-spinner")).toBeNull();
+    expect(
+      root.querySelector("svg.choropleth-svg")?.classList.contains("hidden"),
+    ).toBe(false);
+  });
+
+  it("shows an error in the map and table containers instead of a spinner when loadError is true", () => {
+    renderClearancePage(root, {
+      summaries: [],
+      loadError: true,
+    });
+
+    expect(root.querySelector(".loading-spinner")).toBeNull();
+    expect(root.querySelector(".error-banner")?.textContent).toBe(
+      t("errorLoadingData"),
+    );
+    expect(root.querySelector(".map-box .data-load-error")).not.toBeNull();
+    expect(
+      root.querySelector(".table-section .data-load-error"),
+    ).not.toBeNull();
+    expect(root.querySelector(".no-records-notice")).toBeNull();
   });
 
   describe("bi-directional map and table selection synchronization", () => {

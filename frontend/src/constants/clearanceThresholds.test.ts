@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import {
   ClearanceStatus,
   CLEARANCE_THRESHOLDS,
+  DEFAULT_GOLD_API_URL,
+  GOLD_API_URL,
   getClearanceStatus,
   MAP_DIMENSIONS,
 } from "./clearanceThresholds";
@@ -12,6 +14,7 @@ describe("clearanceThresholds", () => {
     expect(CLEARANCE_THRESHOLDS.WARNING_MIN).toBe(0.8);
     expect(MAP_DIMENSIONS.WIDTH).toBe(800);
     expect(MAP_DIMENSIONS.HEIGHT).toBe(560);
+    expect(GOLD_API_URL).toBe(DEFAULT_GOLD_API_URL);
   });
 
   it("classifies rates >= 1.0 as GREEN", () => {

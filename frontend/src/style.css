@@ -24,6 +24,9 @@
   --border-color: rgba(128, 128, 128, 0.4);
   --select-bg: #ffffff;
   --select-color: #111827;
+  --spinner-size: 2rem;
+  --spinner-border-width: 0.2rem;
+  --spinner-duration: 0.75s;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -213,6 +216,54 @@ body {
 .table-section {
   width: 100%;
   max-width: 480px;
+}
+
+.hidden {
+  display: none;
+}
+
+.data-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1.5rem 0.5rem;
+}
+
+.loading-spinner {
+  width: var(--spinner-size);
+  height: var(--spinner-size);
+  border: var(--spinner-border-width) solid var(--border-color);
+  border-top-color: var(--text);
+  border-radius: 50%;
+  animation: spin var(--spinner-duration) linear infinite;
+}
+
+.loading-label {
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
+
+.data-load-error,
+.error-banner {
+  color: var(--color-error-text);
+  font-weight: 600;
+  margin: 0.75rem 0 0;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-spinner {
+    animation: none;
+    border-top-color: var(--border-color);
+    background-color: var(--border-color);
+  }
 }
 
 .clearance-table {
