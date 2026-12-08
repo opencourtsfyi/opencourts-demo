@@ -91,10 +91,18 @@ describe("ClearancePage component", () => {
       5,
     );
 
-    const closeBtn =
-      drawer?.querySelector<HTMLButtonElement>(".drawer-close-btn");
-    closeBtn?.click();
-    expect(root.querySelector(".trendline-drawer")).toBeNull();
+    expect(drawer?.querySelector(".drawer-close-btn")).toBeNull();
+
+    renderClearancePage(root, {
+      summaries: sampleSummaries,
+      topology,
+      selectedCounty: null,
+    });
+    const emptyDrawer = root.querySelector(".trendline-drawer");
+    expect(emptyDrawer).not.toBeNull();
+    expect(emptyDrawer?.textContent).toContain(
+      "Select a county from the map to display details here",
+    );
   });
 
   it("renders both the map and table inside the layout container", () => {

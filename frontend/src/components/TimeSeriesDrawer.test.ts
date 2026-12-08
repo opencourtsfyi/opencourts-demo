@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 import {
   buildTimelineSummaryText,
   renderTimeSeriesDrawer,
@@ -58,8 +58,7 @@ describe("TimeSeriesDrawer component", () => {
   };
 
   it("breaks line segments across missing periods and marks missing points", () => {
-    const onClose = vi.fn();
-    const drawer = renderTimeSeriesDrawer(partialSummary, onClose);
+    const drawer = renderTimeSeriesDrawer(partialSummary);
 
     const segments = drawer.querySelectorAll("path.chart-line-segment");
     expect(segments).toHaveLength(2);
@@ -79,19 +78,18 @@ describe("TimeSeriesDrawer component", () => {
     expect(summaryText).toContain("3 of 4 periods reported");
     expect(summaryText).toContain("August 2025 (DNR)");
 
-    const drawer = renderTimeSeriesDrawer(partialSummary, vi.fn());
+    const drawer = renderTimeSeriesDrawer(partialSummary);
     const srEl = drawer.querySelector(".drawer-timeline-summary");
     expect(srEl?.getAttribute("aria-live")).toBe("polite");
     expect(srEl?.textContent).toBe(summaryText);
   });
 
-  it("invokes onClose when close button is clicked", () => {
-    const onClose = vi.fn();
-    const drawer = renderTimeSeriesDrawer(partialSummary, onClose);
-    const closeBtn =
-      drawer.querySelector<HTMLButtonElement>(".drawer-close-btn");
-    closeBtn?.click();
-    expect(onClose).toHaveBeenCalledTimes(1);
+  it("renders empty selection prompt without a close button when no county is selected", () => {
+    const drawer = renderTimeSeriesDrawer(null);
+    expect(drawer.querySelector(".drawer-close-btn")).toBeNull();
+    expect(drawer.querySelector(".drawer-empty-msg")?.textContent).toBe(
+      "Select a county from the map to display details here",
+    );
   });
 
   it("announces complete reporting when no periods are missing and handles empty series", () => {
@@ -115,7 +113,7 @@ describe("TimeSeriesDrawer component", () => {
       isSufficientData: false,
       monthlySeries: [],
     };
-    const drawer = renderTimeSeriesDrawer(emptySummary, vi.fn());
+    const drawer = renderTimeSeriesDrawer(emptySummary);
     expect(drawer.querySelector(".drawer-empty-msg")).not.toBeNull();
   });
 });

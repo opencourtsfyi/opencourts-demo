@@ -187,10 +187,15 @@ test.describe("Map View", () => {
         /Barnwell:\s*Insufficient Data/,
       );
 
+      const drawer = page.locator(".trendline-drawer");
+      await expect(drawer).toBeVisible();
+      await expect(drawer).toContainText(
+        "Select a county from the map to display details here",
+      );
+
       const aikenPath = page.locator("svg path[data-county='Aiken']");
       await aikenPath.click();
 
-      const drawer = page.locator(".trendline-drawer");
       await expect(drawer).toBeVisible();
       await expect(drawer.locator("path.chart-line-segment")).toHaveCount(2);
       await expect(drawer.locator("g.chart-point-missing")).toHaveCount(1);
@@ -220,9 +225,9 @@ test.describe("Map View", () => {
         );
       }
 
-      // Close drawer via close button
-      await drawer.locator(".drawer-close-btn").click();
-      await expect(drawer).toHaveCount(0);
+      // Drawer remains visible without a close button
+      await expect(drawer.locator(".drawer-close-btn")).toHaveCount(0);
+      await expect(drawer).toBeVisible();
     });
   });
 

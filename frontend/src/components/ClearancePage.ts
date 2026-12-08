@@ -185,36 +185,26 @@ export function renderClearancePage(
   function updateDrawer(county: string | null, manageFocus = false): void {
     if (!drawerSlot || !workspace) return;
     drawerSlot.replaceChildren();
-    if (!county) {
-      workspace.classList.remove("has-drawer");
-      if (manageFocus && lastTriggerElement) {
-        lastTriggerElement.focus();
-        lastTriggerElement = null;
-      }
-      return;
-    }
 
-    const summary = summaries.find(
-      (s) => s.county.toLowerCase() === county.toLowerCase(),
-    ) ?? {
-      county,
-      added: 0,
-      disposed: 0,
-      clearanceRate: null,
-      isSufficientData: false,
-      monthlySeries: [],
-    };
+    const summary = county
+      ? (summaries.find(
+          (s) => s.county.toLowerCase() === county.toLowerCase(),
+        ) ?? {
+          county,
+          added: 0,
+          disposed: 0,
+          clearanceRate: null,
+          isSufficientData: false,
+          monthlySeries: [],
+        })
+      : null;
 
-    const drawerEl = renderTimeSeriesDrawer(summary, () => {
-      syncSelection(null, true);
-    });
+    const drawerEl = renderTimeSeriesDrawer(summary);
     drawerSlot.appendChild(drawerEl);
-    workspace.classList.add("has-drawer");
 
-    if (manageFocus) {
-      const closeBtn =
-        drawerEl.querySelector<HTMLButtonElement>(".drawer-close-btn");
-      closeBtn?.focus();
+    if (!county && manageFocus && lastTriggerElement) {
+      lastTriggerElement.focus();
+      lastTriggerElement = null;
     }
   }
 

@@ -219,8 +219,7 @@ function renderTimeSeriesSvg(
 }
 
 export function renderTimeSeriesDrawer(
-  summary: CountyClearanceSummary,
-  onClose: () => void,
+  summary: CountyClearanceSummary | null,
 ): HTMLElement {
   const drawer = document.createElement("aside");
   drawer.className = "trendline-drawer";
@@ -231,16 +230,22 @@ export function renderTimeSeriesDrawer(
 
   const heading = document.createElement("h3");
   heading.id = "drawerHeading";
+
+  if (!summary) {
+    heading.textContent = t("drawerEmptyTitle");
+    header.appendChild(heading);
+    drawer.appendChild(header);
+
+    const emptyMsg = document.createElement("p");
+    emptyMsg.className = "drawer-empty-msg";
+    emptyMsg.textContent = t("drawerSelectPrompt");
+    drawer.appendChild(emptyMsg);
+
+    return drawer;
+  }
+
   heading.textContent = t("drawerTitle").replace("{county}", summary.county);
-
-  const closeBtn = document.createElement("button");
-  closeBtn.type = "button";
-  closeBtn.className = "drawer-close-btn";
-  closeBtn.setAttribute("aria-label", t("drawerClose"));
-  closeBtn.textContent = "×";
-  closeBtn.addEventListener("click", () => onClose());
-
-  header.append(heading, closeBtn);
+  header.appendChild(heading);
   drawer.appendChild(header);
 
   const meta = document.createElement("div");

@@ -84,14 +84,9 @@ body {
 .workspace-layout {
   width: 100%;
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr) 380px;
   gap: 1.25rem;
   align-items: start;
-  justify-items: center;
-}
-
-.workspace-layout.has-drawer {
-  grid-template-columns: minmax(0, 1fr) 380px;
   justify-items: stretch;
 }
 
@@ -264,23 +259,6 @@ body {
 .drawer-header h3 {
   margin: 0;
   font-size: 1.15rem;
-}
-
-.drawer-close-btn {
-  background: transparent;
-  border: 1px solid var(--border-color);
-  color: var(--text);
-  border-radius: 4px;
-  width: 2rem;
-  height: 2rem;
-  font-size: 1.25rem;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.drawer-close-btn:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
 }
 
 .drawer-meta {
@@ -531,7 +509,7 @@ body {
 }
 
 @media (max-width: 768px) {
-  .workspace-layout.has-drawer {
+  .workspace-layout {
     grid-template-columns: 1fr;
   }
 }
