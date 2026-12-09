@@ -157,6 +157,8 @@ export function renderChoroplethMap(
   );
   const pathGenerator = geoPath(projection);
   const tooltip = new MapTooltip();
+  let hoveredPath: SVGPathElement | null = null;
+  let isPointerDown = false;
   svgElement.dismissTooltip = () => {
     tooltip.hide();
   };
@@ -198,7 +200,14 @@ export function renderChoroplethMap(
       return isSelected ? "true" : "false";
     })
     .attr("d", (d) => pathGenerator(d) ?? "")
+    .on("mousedown", () => {
+      isPointerDown = true;
+    })
+    .on("mouseup", () => {
+      isPointerDown = false;
+    })
     .on("mouseover", (event: MouseEvent, d) => {
+      hoveredPath = event.currentTarget as SVGPathElement;
       const countyName = d.properties?.name ?? "";
       const summary = summaryByCounty.get(countyName.toLowerCase());
       tooltip.show(buildTooltipLabel(countyName, summary), {
@@ -213,15 +222,23 @@ export function renderChoroplethMap(
       });
     })
     .on("mouseout", () => {
+      hoveredPath = null;
+      isPointerDown = false;
       tooltip.hide();
     })
     .on("focus", (event: FocusEvent, d) => {
+      const pathEl = event.currentTarget as SVGPathElement;
+      if (isPointerDown || hoveredPath === pathEl) {
+        return;
+      }
       const countyName = d.properties?.name ?? "";
       const summary = summaryByCounty.get(countyName.toLowerCase());
-      const pathEl = event.currentTarget as SVGPathElement;
       tooltip.showForElement(buildTooltipLabel(countyName, summary), pathEl);
     })
     .on("blur", () => {
+      if (isPointerDown || hoveredPath !== null) {
+        return;
+      }
       tooltip.hide();
     })
     .on("click", (event, d) => {

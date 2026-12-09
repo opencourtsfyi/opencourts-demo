@@ -703,7 +703,7 @@ test.describe("Map View", () => {
     });
   });
 
-  test.describe("Interactive Map Tooltip (Issue #19)", () => {
+  test.describe("Interactive Map Tooltip", () => {
     test.beforeEach(async ({ page }) => {
       await page.goto("/");
     });
@@ -734,6 +734,56 @@ test.describe("Map View", () => {
 
       await aikenPath.blur();
       await expect(tooltip).not.toBeVisible();
+    });
+
+    test("does not change tooltip location, size, or text when clicking down on a hovered county", async ({
+      page,
+    }) => {
+      const aikenPath = page.locator("svg path[data-county='Aiken']");
+      const tooltip = page.locator(".map-tooltip, [role='tooltip']");
+
+      await aikenPath.hover();
+      await expect(tooltip).toBeVisible();
+
+      const beforeBox = await tooltip.boundingBox();
+      const beforeText = await tooltip.innerText();
+      expect(beforeBox).not.toBeNull();
+
+      await page.mouse.down();
+      await expect(tooltip).toBeVisible();
+
+      const afterBox = await tooltip.boundingBox();
+      const afterText = await tooltip.innerText();
+      await page.mouse.up();
+
+      expect(afterText).toBe(beforeText);
+      expect(afterBox).toEqual(beforeBox);
+    });
+
+    test("keeps tooltip visible when hovering and selecting Richland then Sumter", async ({
+      page,
+    }) => {
+      const richlandPath = page.locator("svg path[data-county='Richland']");
+      const sumterPath = page.locator("svg path[data-county='Sumter']");
+      const tooltip = page.locator(".map-tooltip, [role='tooltip']");
+
+      await richlandPath.hover();
+      await expect(tooltip).toBeVisible();
+      await expect(tooltip).toContainText("Richland");
+
+      await richlandPath.click();
+      await expect(richlandPath).toHaveClass(/is-selected/);
+      await expect(tooltip).toBeVisible();
+      await expect(tooltip).toContainText("Richland");
+
+      await sumterPath.hover();
+      await expect(tooltip).toBeVisible();
+      await expect(tooltip).toContainText("Sumter");
+
+      await sumterPath.click();
+      await expect(sumterPath).toHaveClass(/is-selected/);
+      await expect(tooltip).toBeVisible();
+      await expect(tooltip).toContainText("Sumter");
     });
   });
 
