@@ -78,9 +78,24 @@ test.describe("Map View", () => {
     const count = await items.count();
     expect(count).toBeGreaterThan(1);
 
+    // Check that each legend item is stacked vertically below the previous one
     for (let i = 1; i < count; i++) {
-      const prevBox = await items.nth(i - 1).boundingBox();
-      const currBox = await items.nth(i).boundingBox();
+      const prevItem = items.nth(i - 1);
+      const currItem = items.nth(i);
+
+      // Fix flakiness by ensuring both items are visible before checking their positions
+      await expect(prevItem).toBeVisible();
+      await expect(currItem).toBeVisible();
+      const prevBox = await prevItem.boundingBox();
+      const currBox = await currItem.boundingBox();
+
+      // For debugging flakiness, log the bounding boxes if the vertical stacking check fails
+      if (!prevBox || !currBox || currBox.y < prevBox.y + prevBox.height) {
+        console.log("Legend item position check failed", {
+          previous: { text: await prevItem.innerText(), box: prevBox },
+          current: { text: await currItem.innerText(), box: currBox },
+        });
+      }
       expect(prevBox).not.toBeNull();
       expect(currBox).not.toBeNull();
       if (prevBox && currBox) {
