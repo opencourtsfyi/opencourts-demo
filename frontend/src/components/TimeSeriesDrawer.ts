@@ -42,18 +42,10 @@ export function buildTimelineSummaryText(
     return t("drawerSummaryAllReported").replace("{total}", String(total));
   }
 
-  const missingList = missingPoints
-    .map(
-      (p) =>
-        `${formatMonthYear({ year: p.year, month: p.month })} (${p.missingReason ?? "Missing"})`,
-    )
-    .join(", ");
-
   return t("drawerSummaryWithMissing")
     .replace("{reported}", String(reported))
     .replace("{total}", String(total))
-    .replace("{missingCount}", String(missingPoints.length))
-    .replace("{missingList}", missingList);
+    .replace("{missingCount}", String(missingPoints.length));
 }
 
 function renderTimeSeriesSvg(

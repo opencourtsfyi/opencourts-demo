@@ -36,7 +36,7 @@
   "drawerChartAriaLabel": "Monthly probate clearance rate time series for {county} County",
   "drawerNoSeries": "No period-level data available for the selected date range.",
   "drawerSummaryAllReported": "All {total} periods reported with no missing or non-numeric entries.",
-  "drawerSummaryWithMissing": "{reported} of {total} periods reported; {missingCount} missing or non-numeric ({missingList}).",
+  "drawerSummaryWithMissing": "{reported} of {total} periods reported; {missingCount} missing or non-numeric.",
   "drawerLegendReported": "Reported period",
   "drawerLegendMissing": "Missing / non-numeric (gap)",
   "methodologyHeading": "Methodology & Data Completeness",
