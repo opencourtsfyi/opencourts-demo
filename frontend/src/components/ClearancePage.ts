@@ -203,13 +203,12 @@ export function renderClearancePage(
   }
 
   function syncSelection(county: string | null, manageFocus = false): void {
-    if (
-      county !== null &&
-      currentSelectedCounty === null &&
-      container.ownerDocument?.activeElement
-    ) {
+    if (county !== null && container.ownerDocument?.activeElement) {
       const active = container.ownerDocument.activeElement;
-      if (active instanceof HTMLElement || active instanceof SVGElement) {
+      if (
+        (active instanceof HTMLElement || active instanceof SVGElement) &&
+        !drawerSlot?.contains(active)
+      ) {
         lastTriggerElement = active;
       }
     }

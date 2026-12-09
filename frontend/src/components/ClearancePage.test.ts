@@ -675,5 +675,50 @@ describe("ClearancePage component", () => {
       ).toHaveLength(0);
       expect(drawer?.textContent).not.toContain(t("drawerNoSeries"));
     });
+
+    it("[A11y] Escape restores focus to the latest trigger when switching counties from map to table", () => {
+      document.body.appendChild(root);
+      try {
+        renderClearancePage(root, { summaries: sampleSummaries, topology });
+
+        const aikenPath = root.querySelector<SVGPathElement>(
+          'path[data-county="Aiken"]',
+        );
+        const abbevilleRow = Array.from(
+          root.querySelectorAll<HTMLTableRowElement>("tr.county-row"),
+        ).find(
+          (row) =>
+            row.querySelector(".county-name-cell")?.textContent === "Abbeville",
+        );
+        const toggleBtn =
+          root.querySelector<HTMLButtonElement>(".table-toggle-btn");
+
+        expect(aikenPath).not.toBeNull();
+        expect(abbevilleRow).not.toBeNull();
+        expect(toggleBtn).not.toBeNull();
+
+        aikenPath?.focus();
+        aikenPath?.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+        );
+        expect(aikenPath?.classList.contains("is-selected")).toBe(true);
+
+        abbevilleRow?.focus();
+        abbevilleRow?.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+        );
+        expect(abbevilleRow?.classList.contains("is-selected")).toBe(true);
+
+        toggleBtn?.focus();
+        toggleBtn?.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+        );
+
+        expect(abbevilleRow?.classList.contains("is-selected")).toBe(false);
+        expect(document.activeElement).toBe(abbevilleRow);
+      } finally {
+        root.remove();
+      }
+    });
   });
 });
