@@ -9,9 +9,48 @@ const topology = scTopologyJson as unknown as ScTopology;
 
 describe("ChoroplethMap component", () => {
   const sampleSummaries: CountyClearanceSummary[] = [
-    { county: "Abbeville", added: 100, disposed: 22, clearanceRate: 0.22 },
-    { county: "Aiken", added: 100, disposed: 88, clearanceRate: 0.88 },
-    { county: "Charleston", added: 100, disposed: 104, clearanceRate: 1.04 },
+    {
+      county: "Abbeville",
+      monthlySeries: [
+        {
+          year: 2025,
+          month: 7,
+          added: 100,
+          disposed: 22,
+          clearanceRate: 0.22,
+          isReported: true,
+          missingReason: null,
+        },
+      ],
+    },
+    {
+      county: "Aiken",
+      monthlySeries: [
+        {
+          year: 2025,
+          month: 7,
+          added: 100,
+          disposed: 88,
+          clearanceRate: 0.88,
+          isReported: true,
+          missingReason: null,
+        },
+      ],
+    },
+    {
+      county: "Charleston",
+      monthlySeries: [
+        {
+          year: 2025,
+          month: 7,
+          added: 100,
+          disposed: 104,
+          clearanceRate: 1.04,
+          isReported: true,
+          missingReason: null,
+        },
+      ],
+    },
   ];
 
   it("renders SVG with correct attributes and accessibility roles", () => {
@@ -27,11 +66,7 @@ describe("ChoroplethMap component", () => {
     );
     expect(svg.querySelector("desc#mapDesc")?.textContent).toBe(t("mapDesc"));
     expect(
-      svg.querySelector("defs pattern#pattern-status-yellow"),
-    ).not.toBeNull();
-    expect(svg.querySelector("defs pattern#pattern-status-red")).not.toBeNull();
-    expect(
-      svg.querySelector("defs pattern#pattern-status-no-data"),
+      svg.querySelector("defs pattern#pattern-insufficient-data"),
     ).not.toBeNull();
   });
 
@@ -49,10 +84,12 @@ describe("ChoroplethMap component", () => {
     const charlestonPath = svg.querySelector('path[data-county="Charleston"]');
     const pickensPath = svg.querySelector('path[data-county="Pickens"]'); // not in sample
 
-    expect(abbevillePath?.classList.contains("status-red")).toBe(true);
-    expect(aikenPath?.classList.contains("status-yellow")).toBe(true);
-    expect(charlestonPath?.classList.contains("status-green")).toBe(true);
-    expect(pickensPath?.classList.contains("status-no-data")).toBe(true);
+    expect(abbevillePath?.classList.contains("tier-1")).toBe(true);
+    expect(aikenPath?.classList.contains("tier-2")).toBe(true);
+    expect(charlestonPath?.classList.contains("tier-3")).toBe(true);
+    expect(pickensPath?.classList.contains("status-insufficient-data")).toBe(
+      true,
+    );
   });
 
   it("renders accessible aria-labels on county paths", () => {
@@ -60,12 +97,12 @@ describe("ChoroplethMap component", () => {
     const aikenLabel = svg
       .querySelector('path[data-county="Aiken"]')
       ?.getAttribute("aria-label");
-    expect(aikenLabel).toBe("Aiken: 88%");
+    expect(aikenLabel).toBe("Aiken: 88% (1 of 1 periods (100%))");
 
     const unrankedLabel = svg
       .querySelector('path[data-county="Pickens"]')
       ?.getAttribute("aria-label");
-    expect(unrankedLabel).toBe("Pickens: N/A");
+    expect(unrankedLabel).toBe(`Pickens: ${t("insufficientDataLabel")}`);
   });
 
   it("displays the start and end date on the map to indicate its date range", () => {
@@ -202,8 +239,12 @@ describe("ChoroplethMap component", () => {
       const aikenPath = svg.querySelector('path[data-county="Aiken"]');
       const pickensPath = svg.querySelector('path[data-county="Pickens"]');
 
-      expect(aikenPath?.getAttribute("aria-label")).toBe("Aiken: 88%");
-      expect(pickensPath?.getAttribute("aria-label")).toBe("Pickens: N/A");
+      expect(aikenPath?.getAttribute("aria-label")).toBe(
+        "Aiken: 88% (1 of 1 periods (100%))",
+      );
+      expect(pickensPath?.getAttribute("aria-label")).toBe(
+        `Pickens: ${t("insufficientDataLabel")}`,
+      );
     });
 
     it("displays a dynamic tooltip with county name and clearance rate percentage on mouseover", () => {
@@ -227,11 +268,10 @@ describe("ChoroplethMap component", () => {
         ".map-tooltip, [role='tooltip']",
       );
       expect(tooltip).not.toBeNull();
-      expect(tooltip?.textContent).toContain("Aiken");
-      expect(tooltip?.textContent).toContain("88%");
+      expect(tooltip?.textContent).toBe("Aiken: 88%");
     });
 
-    it("displays county name and N/A in the tooltip for counties with no clearance data", () => {
+    it("displays county name and Insufficient Data in the tooltip for counties with no clearance data", () => {
       const svg = renderChoroplethMap(sampleSummaries, topology);
       container.appendChild(svg);
 
@@ -253,7 +293,7 @@ describe("ChoroplethMap component", () => {
       );
       expect(tooltip).not.toBeNull();
       expect(tooltip?.textContent).toContain("Pickens");
-      expect(tooltip?.textContent).toContain("N/A");
+      expect(tooltip?.textContent).toContain(t("insufficientDataLabel"));
     });
 
     it("updates tooltip position when moving cursor (mousemove) over a county path", () => {
@@ -338,8 +378,7 @@ describe("ChoroplethMap component", () => {
         ".map-tooltip, [role='tooltip']",
       );
       expect(tooltip).not.toBeNull();
-      expect(tooltip?.textContent).toContain("Aiken");
-      expect(tooltip?.textContent).toContain("88%");
+      expect(tooltip?.textContent).toBe("Aiken: 88%");
 
       aikenPath?.dispatchEvent(new FocusEvent("blur", { bubbles: true }));
 
@@ -350,6 +389,67 @@ describe("ChoroplethMap component", () => {
         tooltip?.classList.contains("is-hidden") ||
         tooltip?.getAttribute("aria-hidden") === "true";
       expect(isHidden).toBe(true);
+    });
+
+    it("dismisses tooltip on Escape without moving focus and links aria-describedby", () => {
+      const svg = renderChoroplethMap(
+        sampleSummaries,
+        topology,
+        undefined,
+        null,
+        undefined,
+        "mapMethodology",
+        "mapHeading",
+      );
+      container.appendChild(svg);
+
+      expect(svg.getAttribute("aria-labelledby")).toBe("mapHeading mapTitle");
+      expect(svg.getAttribute("aria-describedby")).toBe(
+        "mapDesc mapMethodology",
+      );
+
+      const aikenPath = svg.querySelector<SVGPathElement>(
+        'path[data-county="Aiken"]',
+      );
+      aikenPath?.focus();
+      aikenPath?.dispatchEvent(new FocusEvent("focus", { bubbles: true }));
+
+      const tooltip = document.querySelector<HTMLElement>(
+        ".map-tooltip, [role='tooltip']",
+      );
+      expect(tooltip?.getAttribute("aria-hidden")).toBe("false");
+
+      aikenPath?.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
+      expect(tooltip?.getAttribute("aria-hidden")).toBe("true");
+      expect(document.activeElement).toBe(aikenPath);
+    });
+
+    it("prevents default text selection on multi-click mousedown inside the map SVG", () => {
+      const svg = renderChoroplethMap(sampleSummaries, topology);
+      container.appendChild(svg);
+
+      const aikenPath = svg.querySelector<SVGPathElement>(
+        'path[data-county="Aiken"]',
+      );
+      expect(aikenPath).not.toBeNull();
+
+      const singleClickDown = new MouseEvent("mousedown", {
+        bubbles: true,
+        cancelable: true,
+        detail: 1,
+      });
+      aikenPath?.dispatchEvent(singleClickDown);
+      expect(singleClickDown.defaultPrevented).toBe(false);
+
+      const doubleClickDown = new MouseEvent("mousedown", {
+        bubbles: true,
+        cancelable: true,
+        detail: 2,
+      });
+      aikenPath?.dispatchEvent(doubleClickDown);
+      expect(doubleClickDown.defaultPrevented).toBe(true);
     });
   });
 });
