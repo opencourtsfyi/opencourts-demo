@@ -563,6 +563,50 @@ describe("ClearancePage component", () => {
       expect(aikenRow?.getAttribute("aria-selected")).toBe("false");
     });
 
+    it("[A11y] Escape clears selection, restores focus to county, and dismisses hovered tooltip", () => {
+      document.body.appendChild(root);
+      try {
+        renderClearancePage(root, { summaries: sampleSummaries, topology });
+
+        const aikenPath = root.querySelector<SVGPathElement>(
+          'path[data-county="Aiken"]',
+        );
+        const toggleBtn =
+          root.querySelector<HTMLButtonElement>(".table-toggle-btn");
+        expect(aikenPath).not.toBeNull();
+        expect(toggleBtn).not.toBeNull();
+
+        aikenPath?.focus();
+        aikenPath?.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+        );
+        expect(aikenPath?.classList.contains("is-selected")).toBe(true);
+
+        toggleBtn?.focus();
+        expect(document.activeElement).toBe(toggleBtn);
+
+        aikenPath?.dispatchEvent(
+          new MouseEvent("mouseover", {
+            bubbles: true,
+            clientX: 100,
+            clientY: 100,
+          }),
+        );
+        const tooltip = root.querySelector<HTMLElement>(".map-tooltip");
+        expect(tooltip?.getAttribute("aria-hidden")).toBe("false");
+
+        toggleBtn?.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+        );
+
+        expect(aikenPath?.classList.contains("is-selected")).toBe(false);
+        expect(document.activeElement).toBe(aikenPath);
+        expect(tooltip?.getAttribute("aria-hidden")).toBe("true");
+      } finally {
+        root.remove();
+      }
+    });
+
     it("[A11y] mounts the map tooltip inside the main landmark", () => {
       document.body.appendChild(root);
       try {

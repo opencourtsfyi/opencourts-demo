@@ -545,6 +545,31 @@ test.describe("Map View", () => {
       await expect(aikenPath).toBeFocused();
     });
 
+    test("[A11y] Escape clears the drawer, dismisses a hovered tooltip, and restores focus to the county", async ({
+      page,
+    }) => {
+      const aikenPath = page.locator("svg path[data-county='Aiken']");
+      const drawer = page.locator(".trendline-drawer");
+      const tableToggle = page.locator(".table-toggle-btn");
+      const tooltip = page.locator(".map-tooltip, [role='tooltip']");
+
+      await aikenPath.focus();
+      await page.keyboard.press("Enter");
+      await expect(drawer).toContainText("Aiken");
+
+      await tableToggle.focus();
+      await expect(tableToggle).toBeFocused();
+      await aikenPath.hover();
+      await expect(tooltip).toBeVisible();
+
+      await page.keyboard.press("Escape");
+      await expect(drawer).toContainText(
+        "Select a county from the map to display details here",
+      );
+      await expect(aikenPath).toBeFocused();
+      await expect(tooltip).not.toBeVisible();
+    });
+
     test("[A11y] passes axe-core scan on default view, drawer open, table expanded, and empty data", async ({
       page,
     }) => {

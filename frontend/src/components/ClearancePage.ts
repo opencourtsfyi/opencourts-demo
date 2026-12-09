@@ -270,7 +270,7 @@ export function renderClearancePage(
     ? t("loadingData")
     : formatDateRange(dateRange.start, dateRange.end);
 
-  const svgMap = renderChoroplethMap(
+  const map = renderChoroplethMap(
     summaries,
     topology,
     dateRange,
@@ -280,7 +280,7 @@ export function renderClearancePage(
     "mapHeading",
   );
   const legend = createLegend();
-  mapSection.append(mapHeading, mapDateRange, svgMap, legend);
+  mapSection.append(mapHeading, mapDateRange, map, legend);
 
   updateDrawer(currentSelectedCounty, false);
 
@@ -364,8 +364,13 @@ export function renderClearancePage(
   };
 
   const handleKeyDown = (event: KeyboardEvent) => {
-    if (event.key === "Escape" && currentSelectedCounty !== null) {
-      syncSelection(null, true);
+    if (event.key === "Escape") {
+      if (currentSelectedCounty !== null) {
+        syncSelection(null, true);
+      }
+      // Dismiss tooltip last: restoring focus to the county path can trigger
+      // the map's focus handler, which would otherwise show the tooltip again.
+      map.dismissTooltip();
     }
   };
 

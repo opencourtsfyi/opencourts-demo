@@ -66,6 +66,10 @@ function buildRegionLabel(
   return `${countyName}: ${rateText}`;
 }
 
+export interface ChoroplethMapElement extends SVGSVGElement {
+  dismissTooltip: () => void;
+}
+
 export function renderChoroplethMap(
   summaries: readonly CountyClearanceSummary[],
   topology?: ScTopology,
@@ -74,7 +78,7 @@ export function renderChoroplethMap(
   onSelectCounty?: (county: string | null) => void,
   describedById?: string,
   labelledById?: string,
-): SVGSVGElement {
+): ChoroplethMapElement {
   const summaryByCounty = new Map<string, CountyClearanceSummary>();
   for (const item of summaries) {
     summaryByCounty.set(item.county.toLowerCase(), item);
@@ -87,7 +91,11 @@ export function renderChoroplethMap(
     ? `${t("mapDesc")} (${formatDateRange(dateRange.start, dateRange.end)})`
     : t("mapDesc");
 
-  const svgElement = document.createElementNS(SVG_NS, "svg");
+  const svgElement = document.createElementNS(
+    SVG_NS,
+    "svg",
+  ) as ChoroplethMapElement;
+  svgElement.dismissTooltip = () => {};
   const ariaLabelledBy = labelledById
     ? `${labelledById} mapTitle`
     : "mapTitle mapDesc";
@@ -152,6 +160,9 @@ export function renderChoroplethMap(
   );
   const pathGenerator = geoPath(projection);
   const tooltip = new MapTooltip();
+  svgElement.dismissTooltip = () => {
+    tooltip.hide();
+  };
 
   const paths = countyGroup
     .selectAll<SVGPathElement, Feature<Geometry, CountyProperties>>(
@@ -232,7 +243,6 @@ export function renderChoroplethMap(
     .on("keydown", (event: KeyboardEvent, d) => {
       if (event.key === "Escape") {
         tooltip.hide();
-        event.stopPropagation();
         return;
       }
       if (event.key === "Enter" || event.key === " ") {
