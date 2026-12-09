@@ -121,6 +121,8 @@ body {
   width: 100%;
   height: auto;
   display: block;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .county-path {

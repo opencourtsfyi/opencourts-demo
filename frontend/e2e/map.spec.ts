@@ -785,6 +785,18 @@ test.describe("Map View", () => {
       await expect(tooltip).toBeVisible();
       await expect(tooltip).toContainText("Sumter");
     });
+
+    test("does not select legend text when double-clicking a county on the map", async ({
+      page,
+    }) => {
+      const aikenPath = page.locator("svg path[data-county='Aiken']");
+      await aikenPath.dblclick();
+
+      const selectedText = await page.evaluate(
+        () => window.getSelection()?.toString() ?? "",
+      );
+      expect(selectedText).toBe("");
+    });
   });
 
   test("select and option colors match the active light and dark color scheme", async ({

@@ -104,7 +104,12 @@ export function renderChoroplethMap(
     .attr("class", "choropleth-svg")
     .attr("viewBox", `0 0 ${MAP_DIMENSIONS.WIDTH} ${MAP_DIMENSIONS.HEIGHT}`)
     .attr("role", "group")
-    .attr("aria-labelledby", ariaLabelledBy);
+    .attr("aria-labelledby", ariaLabelledBy)
+    .on("mousedown", (event: MouseEvent) => {
+      if (event.detail > 1) {
+        event.preventDefault();
+      }
+    });
 
   if (describedById) {
     svg.attr("aria-describedby", `mapDesc ${describedById}`);

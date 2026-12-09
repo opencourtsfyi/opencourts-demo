@@ -425,5 +425,31 @@ describe("ChoroplethMap component", () => {
       expect(tooltip?.getAttribute("aria-hidden")).toBe("true");
       expect(document.activeElement).toBe(aikenPath);
     });
+
+    it("prevents default text selection on multi-click mousedown inside the map SVG", () => {
+      const svg = renderChoroplethMap(sampleSummaries, topology);
+      container.appendChild(svg);
+
+      const aikenPath = svg.querySelector<SVGPathElement>(
+        'path[data-county="Aiken"]',
+      );
+      expect(aikenPath).not.toBeNull();
+
+      const singleClickDown = new MouseEvent("mousedown", {
+        bubbles: true,
+        cancelable: true,
+        detail: 1,
+      });
+      aikenPath?.dispatchEvent(singleClickDown);
+      expect(singleClickDown.defaultPrevented).toBe(false);
+
+      const doubleClickDown = new MouseEvent("mousedown", {
+        bubbles: true,
+        cancelable: true,
+        detail: 2,
+      });
+      aikenPath?.dispatchEvent(doubleClickDown);
+      expect(doubleClickDown.defaultPrevented).toBe(true);
+    });
   });
 });
