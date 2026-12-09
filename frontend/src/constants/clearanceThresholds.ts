@@ -67,10 +67,11 @@ export const CHART_DIMENSIONS = {
   HEIGHT: 190,
   PADDING_TOP: 20,
   PADDING_RIGHT: 16,
-  PADDING_BOTTOM: 34,
+  PADDING_BOTTOM: 38,
   PADDING_LEFT: 42,
   POINT_RADIUS: 4,
   MISSING_MARKER_SIZE: 4,
+  MISSING_MARKER_OFFSET: 12,
 } as const;
 
 export const GOLD_DATA_PATH = "/data/caseloads_sample.json";

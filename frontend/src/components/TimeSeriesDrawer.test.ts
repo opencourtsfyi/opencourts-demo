@@ -205,4 +205,63 @@ describe("TimeSeriesDrawer component", () => {
       expect(tooltip?.getAttribute("aria-hidden")).toBe("true");
     });
   });
+
+  it("places missing-period markers off the 0% value scale and above x-axis labels", () => {
+    const summaryWithZeroAndMissing: CountyClearanceSummary = {
+      county: "Aiken",
+      monthlySeries: [
+        {
+          year: 2025,
+          month: 7,
+          added: 10,
+          disposed: 0,
+          clearanceRate: 0,
+          isReported: true,
+          missingReason: null,
+        },
+        {
+          year: 2025,
+          month: 8,
+          added: null,
+          disposed: null,
+          clearanceRate: null,
+          isReported: false,
+          missingReason: "DNR",
+        },
+      ],
+    };
+
+    const drawer = renderTimeSeriesDrawer(summaryWithZeroAndMissing);
+    const zeroPoint = drawer.querySelector<SVGCircleElement>(
+      "circle.chart-point-reported",
+    );
+    const missingMarker = drawer.querySelector<SVGGElement>(
+      "g.chart-point-missing",
+    );
+    const hitTarget = missingMarker?.querySelector<SVGCircleElement>("circle");
+    const crossPath = missingMarker?.querySelector<SVGPathElement>("path");
+    const xAxisLabels = drawer.querySelectorAll<SVGTextElement>(
+      "text.chart-axis-label",
+    );
+    const xLabelY = Number(
+      xAxisLabels[xAxisLabels.length - 1]?.getAttribute("y"),
+    );
+
+    expect(zeroPoint).not.toBeNull();
+    expect(hitTarget).not.toBeNull();
+    expect(crossPath).not.toBeNull();
+
+    const zeroY = Number(zeroPoint?.getAttribute("cy"));
+    const missingY = Number(hitTarget?.getAttribute("cy"));
+    expect(missingY).toBeGreaterThan(zeroY);
+
+    const pathD = crossPath?.getAttribute("d") ?? "";
+    const yValues = Array.from(
+      pathD.matchAll(/[ML]\s*[-\d.]+\s+([-\d.]+)/g),
+      (m) => Number(m[1]),
+    );
+    expect(yValues.length).toBeGreaterThan(0);
+    expect(Math.min(...yValues)).toBeGreaterThan(zeroY);
+    expect(Math.max(...yValues)).toBeLessThan(xLabelY - 8);
+  });
 });

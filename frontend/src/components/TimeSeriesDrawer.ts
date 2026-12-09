@@ -180,6 +180,7 @@ function renderTimeSeriesSvg(
 
   // Plot reported points & missing markers
   const baselineY = CHART_DIMENSIONS.PADDING_TOP + plotHeight;
+  const missingMarkerY = baselineY + CHART_DIMENSIONS.MISSING_MARKER_OFFSET;
   let tooltip: MapTooltip | null = null;
   const getTooltip = (): MapTooltip => {
     if (!tooltip) {
@@ -218,7 +219,7 @@ function renderTimeSeriesSvg(
 
       const hitTarget = document.createElementNS(SVG_NS, "circle");
       hitTarget.setAttribute("cx", String(x));
-      hitTarget.setAttribute("cy", String(baselineY));
+      hitTarget.setAttribute("cy", String(missingMarkerY));
       hitTarget.setAttribute("r", String(size * HIT_TARGET_MULTIPLIER));
       hitTarget.setAttribute("fill", "transparent");
       hitTarget.setAttribute("stroke", "none");
@@ -226,7 +227,7 @@ function renderTimeSeriesSvg(
       const cross = document.createElementNS(SVG_NS, "path");
       cross.setAttribute(
         "d",
-        `M ${x - size} ${baselineY - size} L ${x + size} ${baselineY + size} M ${x + size} ${baselineY - size} L ${x - size} ${baselineY + size}`,
+        `M ${x - size} ${missingMarkerY - size} L ${x + size} ${missingMarkerY + size} M ${x + size} ${missingMarkerY - size} L ${x - size} ${missingMarkerY + size}`,
       );
       markerGroup.append(hitTarget, cross);
       attachPointTooltip(markerGroup, label, getTooltip);
