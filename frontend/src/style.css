@@ -16,10 +16,12 @@
   --color-tier-1: #ffffcc;
   --color-tier-2: #a1dab4;
   --color-tier-3: #41b6c4;
-  --color-tier-4: #225ea8;
+  --color-tier-4: #2c73c9;
   --color-insufficient-bg: #d1d5db;
   --color-insufficient-stripe: #4b5563;
   --color-map-border: #1e293b;
+  --color-callout-text: #111827;
+  --color-callout-outline: #ffffff;
   --color-focus-ring: #be123c;
   --bg: #ffffff;
   --surface-bg: #f8fafc;
@@ -44,6 +46,8 @@
     --color-error-text: #ff8a80;
     --color-selected-stroke: #f8fafc;
     --color-map-border: #0f172a;
+    --color-callout-text: #f3f4f6;
+    --color-callout-outline: #0d1117;
     --color-focus-ring: #fb7185;
     --select-bg: #1f2937;
     --select-color: #f3f4f6;
@@ -152,9 +156,9 @@ body {
 .insufficient-callout {
   font-size: 10px;
   font-weight: 700;
-  fill: #111827;
+  fill: var(--color-callout-text);
   paint-order: stroke;
-  stroke: #ffffff;
+  stroke: var(--color-callout-outline);
   stroke-width: 3px;
   stroke-linejoin: round;
   pointer-events: none;

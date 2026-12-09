@@ -219,7 +219,7 @@ test.describe("Map View", () => {
       await expect(drawer.locator("path.chart-line-segment")).toHaveCount(2);
       await expect(drawer.locator("g.chart-point-missing")).toHaveCount(1);
       await expect(drawer.locator(".drawer-timeline-summary")).toContainText(
-        "2 of 3 periods reported, 1 missing or non-numeric.",
+        "2 of 3 periods reported; 1 missing or non-numeric.",
       );
 
       const mapBoxDesktop = await page.locator(".map-box").boundingBox();
