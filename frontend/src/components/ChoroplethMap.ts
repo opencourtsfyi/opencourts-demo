@@ -39,6 +39,23 @@ function formatCompletenessText(metrics: CountySummaryMetrics): string {
     .replace("{percent}", String(percent));
 }
 
+function getCountyRateText(summary?: CountyClearanceSummary): string {
+  if (!summary) {
+    return t("insufficientDataLabel");
+  }
+  const metrics = computeCountySummaryMetrics(summary);
+  return metrics.isSufficientData
+    ? formatClearanceRate(metrics.clearanceRate)
+    : t("insufficientDataLabel");
+}
+
+function buildTooltipLabel(
+  countyName: string,
+  summary?: CountyClearanceSummary,
+): string {
+  return `${countyName}: ${getCountyRateText(summary)}`;
+}
+
 function buildRegionLabel(
   countyName: string,
   summary?: CountyClearanceSummary,
@@ -47,10 +64,7 @@ function buildRegionLabel(
     return `${countyName}: ${t("insufficientDataLabel")}`;
   }
   const metrics = computeCountySummaryMetrics(summary);
-  const rateText = metrics.isSufficientData
-    ? formatClearanceRate(metrics.clearanceRate)
-    : t("insufficientDataLabel");
-  return `${countyName}: ${rateText} (${formatCompletenessText(metrics)})`;
+  return `${countyName}: ${getCountyRateText(summary)} (${formatCompletenessText(metrics)})`;
 }
 
 export interface ChoroplethMapElement extends SVGSVGElement {
@@ -187,7 +201,7 @@ export function renderChoroplethMap(
     .on("mouseover", (event: MouseEvent, d) => {
       const countyName = d.properties?.name ?? "";
       const summary = summaryByCounty.get(countyName.toLowerCase());
-      tooltip.show(buildRegionLabel(countyName, summary), {
+      tooltip.show(buildTooltipLabel(countyName, summary), {
         clientX: event.clientX,
         clientY: event.clientY,
       });
@@ -205,7 +219,7 @@ export function renderChoroplethMap(
       const countyName = d.properties?.name ?? "";
       const summary = summaryByCounty.get(countyName.toLowerCase());
       const pathEl = event.currentTarget as SVGPathElement;
-      tooltip.showForElement(buildRegionLabel(countyName, summary), pathEl);
+      tooltip.showForElement(buildTooltipLabel(countyName, summary), pathEl);
     })
     .on("blur", () => {
       tooltip.hide();

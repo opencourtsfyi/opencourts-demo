@@ -716,8 +716,7 @@ test.describe("Map View", () => {
 
       await aikenPath.hover();
       await expect(tooltip).toBeVisible();
-      await expect(tooltip).toContainText("Aiken");
-      await expect(tooltip).toContainText("97%");
+      await expect(tooltip).toHaveText("Aiken: 97%");
 
       await page.locator("h1").hover();
       await expect(tooltip).not.toBeVisible();
@@ -731,7 +730,7 @@ test.describe("Map View", () => {
 
       await aikenPath.focus();
       await expect(tooltip).toBeVisible();
-      await expect(tooltip).toContainText("Aiken");
+      await expect(tooltip).toHaveText("Aiken: 97%");
 
       await aikenPath.blur();
       await expect(tooltip).not.toBeVisible();

@@ -268,8 +268,7 @@ describe("ChoroplethMap component", () => {
         ".map-tooltip, [role='tooltip']",
       );
       expect(tooltip).not.toBeNull();
-      expect(tooltip?.textContent).toContain("Aiken");
-      expect(tooltip?.textContent).toContain("88%");
+      expect(tooltip?.textContent).toBe("Aiken: 88%");
     });
 
     it("displays county name and Insufficient Data in the tooltip for counties with no clearance data", () => {
@@ -379,8 +378,7 @@ describe("ChoroplethMap component", () => {
         ".map-tooltip, [role='tooltip']",
       );
       expect(tooltip).not.toBeNull();
-      expect(tooltip?.textContent).toContain("Aiken");
-      expect(tooltip?.textContent).toContain("88%");
+      expect(tooltip?.textContent).toBe("Aiken: 88%");
 
       aikenPath?.dispatchEvent(new FocusEvent("blur", { bubbles: true }));
 
