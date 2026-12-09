@@ -10,8 +10,34 @@ const topology = scTopologyJson as unknown as ScTopology;
 describe("ClearancePage component", () => {
   let root: HTMLElement;
   const sampleSummaries: CountyClearanceSummary[] = [
-    { county: "Abbeville", added: 100, disposed: 22, clearanceRate: 0.22 },
-    { county: "Aiken", added: 100, disposed: 88, clearanceRate: 0.88 },
+    {
+      county: "Abbeville",
+      monthlySeries: [
+        {
+          year: 2025,
+          month: 7,
+          added: 100,
+          disposed: 22,
+          clearanceRate: 0.22,
+          isReported: true,
+          missingReason: null,
+        },
+      ],
+    },
+    {
+      county: "Aiken",
+      monthlySeries: [
+        {
+          year: 2025,
+          month: 7,
+          added: 100,
+          disposed: 88,
+          clearanceRate: 0.88,
+          isReported: true,
+          missingReason: null,
+        },
+      ],
+    },
   ];
 
   beforeEach(() => {

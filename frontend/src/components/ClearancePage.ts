@@ -191,10 +191,6 @@ export function renderClearancePage(
           (s) => s.county.toLowerCase() === county.toLowerCase(),
         ) ?? {
           county,
-          added: 0,
-          disposed: 0,
-          clearanceRate: null,
-          isSufficientData: false,
           monthlySeries: [],
         })
       : null;

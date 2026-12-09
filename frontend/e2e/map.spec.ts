@@ -79,8 +79,8 @@ test.describe("Map View", () => {
     await expect(legendList).toHaveCSS("flex-direction", "column");
 
     const items = page.locator(".legend-item");
+    await expect.poll(() => items.count()).toBeGreaterThan(1);
     const count = await items.count();
-    expect(count).toBeGreaterThan(1);
 
     // Check that each legend item is stacked vertically below the previous one
     for (let i = 1; i < count; i++) {
@@ -219,7 +219,7 @@ test.describe("Map View", () => {
       await expect(drawer.locator("path.chart-line-segment")).toHaveCount(2);
       await expect(drawer.locator("g.chart-point-missing")).toHaveCount(1);
       await expect(drawer.locator(".drawer-timeline-summary")).toContainText(
-        "August 2025 (DNR)",
+        "2 of 3 periods reported, 1 missing or non-numeric.",
       );
 
       const mapBoxDesktop = await page.locator(".map-box").boundingBox();
@@ -322,7 +322,9 @@ test.describe("Map View", () => {
       const drawer = page.locator(".trendline-drawer");
       await expect(drawer).toContainText("Allendale");
 
-      const reportedPoint = drawer.locator("circle.chart-point-reported").first();
+      const reportedPoint = drawer
+        .locator("circle.chart-point-reported")
+        .first();
       const missingMarker = drawer.locator("g.chart-point-missing").first();
       await expect(reportedPoint.locator("title")).toHaveCount(0);
       await expect(missingMarker.locator("title")).toHaveCount(0);

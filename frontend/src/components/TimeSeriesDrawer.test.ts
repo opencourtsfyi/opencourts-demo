@@ -3,20 +3,11 @@ import {
   buildTimelineSummaryText,
   renderTimeSeriesDrawer,
 } from "./TimeSeriesDrawer";
-import { CompletenessTier } from "../constants/clearanceThresholds";
 import type { CountyClearanceSummary } from "../services/clearanceData";
 
 describe("TimeSeriesDrawer component", () => {
   const partialSummary: CountyClearanceSummary = {
     county: "Allendale",
-    added: 20,
-    disposed: 18,
-    clearanceRate: 0.9,
-    reportedPeriods: 3,
-    totalPeriods: 4,
-    completenessRatio: 0.75,
-    completenessTier: CompletenessTier.PARTIAL,
-    isSufficientData: true,
     monthlySeries: [
       {
         year: 2025,
@@ -94,12 +85,8 @@ describe("TimeSeriesDrawer component", () => {
 
   it("announces complete reporting when no periods are missing and handles empty series", () => {
     const completeSummary: CountyClearanceSummary = {
-      ...partialSummary,
-      reportedPeriods: 1,
-      totalPeriods: 1,
-      completenessRatio: 1,
-      completenessTier: CompletenessTier.COMPLETE,
-      monthlySeries: [partialSummary.monthlySeries![0]],
+      county: partialSummary.county,
+      monthlySeries: [partialSummary.monthlySeries[0]],
     };
     expect(buildTimelineSummaryText(completeSummary)).toContain(
       "All 1 periods reported",
@@ -107,10 +94,6 @@ describe("TimeSeriesDrawer component", () => {
 
     const emptySummary: CountyClearanceSummary = {
       county: "Pickens",
-      added: 0,
-      disposed: 0,
-      clearanceRate: null,
-      isSufficientData: false,
       monthlySeries: [],
     };
     const drawer = renderTimeSeriesDrawer(emptySummary);

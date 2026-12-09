@@ -1,30 +1,28 @@
 import {
   COMPLETENESS_CONFIG,
   CompletenessTier,
+  type CompletenessTierType,
   DATE_SELECTION_CONSTRAINTS,
   getClearanceStatus,
 } from "../constants/clearanceThresholds";
 import { t } from "../i18n";
-import type {
-  CountyClearanceSummary,
-  DateRangeFilter,
+import {
+  computeCountySummaryMetrics,
+  type CountyClearanceSummary,
+  type DateRangeFilter,
 } from "../services/clearanceData";
 import { formatClearanceRate, formatDateRange } from "../utils/formatters";
 
 const TABLE_COL_SPAN = 4;
 
-function getCompletenessText(item: CountyClearanceSummary): string {
-  switch (item.completenessTier) {
+function getCompletenessText(completenessTier: CompletenessTierType): string {
+  switch (completenessTier) {
     case CompletenessTier.COMPLETE:
       return t("completenessComplete");
     case CompletenessTier.PARTIAL:
       return t("completenessPartial");
     case CompletenessTier.INSUFFICIENT:
       return t("completenessInsufficient");
-    default:
-      return item.clearanceRate !== null
-        ? t("completenessComplete")
-        : t("completenessInsufficient");
   }
 }
 
@@ -86,8 +84,11 @@ export function renderCountyRateTable(
   } else {
     for (const item of summaries) {
       const row = document.createElement("tr");
-      const isSufficient = item.isSufficientData ?? item.clearanceRate !== null;
-      const statusClass = getClearanceStatus(item.clearanceRate, isSufficient);
+      const metrics = computeCountySummaryMetrics(item);
+      const statusClass = getClearanceStatus(
+        metrics.clearanceRate,
+        metrics.isSufficientData,
+      );
       const isSelected = Boolean(
         selectedCounty &&
         item.county.toLowerCase() === selectedCounty.toLowerCase(),
@@ -137,23 +138,23 @@ export function renderCountyRateTable(
 
       const rateCell = document.createElement("td");
       rateCell.className = `county-rate-cell ${statusClass}`;
-      rateCell.textContent = isSufficient
-        ? formatClearanceRate(item.clearanceRate)
+      rateCell.textContent = metrics.isSufficientData
+        ? formatClearanceRate(metrics.clearanceRate)
         : t("insufficientDataLabel");
 
       const completenessCell = document.createElement("td");
       completenessCell.className = "county-completeness-cell";
-      completenessCell.textContent = getCompletenessText(item);
+      completenessCell.textContent = getCompletenessText(
+        metrics.completenessTier,
+      );
 
       const periodsCell = document.createElement("td");
       periodsCell.className = "county-periods-cell";
-      if (item.totalPeriods !== undefined) {
-        const reported = item.reportedPeriods ?? 0;
+      if (metrics.totalPeriods > DATE_SELECTION_CONSTRAINTS.EMPTY_COUNT) {
         const pct = Math.round(
-          (item.completenessRatio ?? 0) *
-            COMPLETENESS_CONFIG.PERCENT_MULTIPLIER,
+          metrics.completenessRatio * COMPLETENESS_CONFIG.PERCENT_MULTIPLIER,
         );
-        periodsCell.textContent = `${reported}/${item.totalPeriods} (${pct}%)`;
+        periodsCell.textContent = `${metrics.reportedPeriods}/${metrics.totalPeriods} (${pct}%)`;
       } else {
         periodsCell.textContent = t("noDataLabel");
       }

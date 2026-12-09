@@ -9,9 +9,48 @@ const topology = scTopologyJson as unknown as ScTopology;
 
 describe("ChoroplethMap component", () => {
   const sampleSummaries: CountyClearanceSummary[] = [
-    { county: "Abbeville", added: 100, disposed: 22, clearanceRate: 0.22 },
-    { county: "Aiken", added: 100, disposed: 88, clearanceRate: 0.88 },
-    { county: "Charleston", added: 100, disposed: 104, clearanceRate: 1.04 },
+    {
+      county: "Abbeville",
+      monthlySeries: [
+        {
+          year: 2025,
+          month: 7,
+          added: 100,
+          disposed: 22,
+          clearanceRate: 0.22,
+          isReported: true,
+          missingReason: null,
+        },
+      ],
+    },
+    {
+      county: "Aiken",
+      monthlySeries: [
+        {
+          year: 2025,
+          month: 7,
+          added: 100,
+          disposed: 88,
+          clearanceRate: 0.88,
+          isReported: true,
+          missingReason: null,
+        },
+      ],
+    },
+    {
+      county: "Charleston",
+      monthlySeries: [
+        {
+          year: 2025,
+          month: 7,
+          added: 100,
+          disposed: 104,
+          clearanceRate: 1.04,
+          isReported: true,
+          missingReason: null,
+        },
+      ],
+    },
   ];
 
   it("renders SVG with correct attributes and accessibility roles", () => {
@@ -58,7 +97,7 @@ describe("ChoroplethMap component", () => {
     const aikenLabel = svg
       .querySelector('path[data-county="Aiken"]')
       ?.getAttribute("aria-label");
-    expect(aikenLabel).toBe("Aiken: 88%");
+    expect(aikenLabel).toBe("Aiken: 88% (1 of 1 periods (100%))");
 
     const unrankedLabel = svg
       .querySelector('path[data-county="Pickens"]')
@@ -200,7 +239,9 @@ describe("ChoroplethMap component", () => {
       const aikenPath = svg.querySelector('path[data-county="Aiken"]');
       const pickensPath = svg.querySelector('path[data-county="Pickens"]');
 
-      expect(aikenPath?.getAttribute("aria-label")).toBe("Aiken: 88%");
+      expect(aikenPath?.getAttribute("aria-label")).toBe(
+        "Aiken: 88% (1 of 1 periods (100%))",
+      );
       expect(pickensPath?.getAttribute("aria-label")).toBe(
         `Pickens: ${t("insufficientDataLabel")}`,
       );

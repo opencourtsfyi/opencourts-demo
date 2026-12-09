@@ -32,15 +32,55 @@ export interface MonthlyPeriodPoint {
 
 export interface CountyClearanceSummary {
   county: string;
+  monthlySeries: readonly MonthlyPeriodPoint[];
+}
+
+export interface CountySummaryMetrics {
   added: number;
   disposed: number;
+  reportedPeriods: number;
+  totalPeriods: number;
+  completenessRatio: number;
+  completenessTier: CompletenessTierType;
+  isSufficientData: boolean;
   clearanceRate: number | null;
-  reportedPeriods?: number;
-  totalPeriods?: number;
-  completenessRatio?: number;
-  completenessTier?: CompletenessTierType;
-  isSufficientData?: boolean;
-  monthlySeries?: MonthlyPeriodPoint[];
+}
+
+export function computeCountySummaryMetrics(
+  summary: CountyClearanceSummary,
+): CountySummaryMetrics {
+  let added = ZERO_CASES;
+  let disposed = ZERO_CASES;
+  let reportedPeriods = ZERO_CASES;
+
+  for (const point of summary.monthlySeries) {
+    if (point.isReported) {
+      reportedPeriods += 1;
+      added += point.added ?? ZERO_CASES;
+      disposed += point.disposed ?? ZERO_CASES;
+    }
+  }
+
+  const totalPeriods = summary.monthlySeries.length;
+  const completenessRatio =
+    totalPeriods > ZERO_CASES ? reportedPeriods / totalPeriods : ZERO_CASES;
+  const completenessTier = getCompletenessTier(reportedPeriods, totalPeriods);
+  const isSufficientData =
+    completenessTier !== CompletenessTier.INSUFFICIENT &&
+    completenessRatio >= COMPLETENESS_CONFIG.MIN_REPORTING_RATIO;
+  const clearanceRate =
+    isSufficientData && added > ZERO_CASES ? disposed / added : null;
+
+  return {
+    added,
+    disposed,
+    reportedPeriods,
+    totalPeriods,
+    completenessRatio,
+    completenessTier,
+    isSufficientData,
+    clearanceRate,
+  };
 }
 
 export interface DateRangeFilter {
@@ -137,7 +177,6 @@ export function aggregateClearanceRates(
   const startIdx = toYearMonthIndex(dateRange.start);
   const endIdx = toYearMonthIndex(dateRange.end);
   const expectedMonths = generateMonthYearList(dateRange.start, dateRange.end);
-  const totalPeriods = expectedMonths.length;
 
   const countyMap = new Map<string, Map<number, PeriodAccumulator>>();
 
@@ -195,9 +234,6 @@ export function aggregateClearanceRates(
 
   const summaries: CountyClearanceSummary[] = [];
   for (const [county, periodMap] of countyMap.entries()) {
-    let totalAdded = ZERO_CASES;
-    let totalDisposed = ZERO_CASES;
-    let reportedPeriods = ZERO_CASES;
     const monthlySeries: MonthlyPeriodPoint[] = [];
 
     for (const ym of expectedMonths) {
@@ -207,9 +243,6 @@ export function aggregateClearanceRates(
         acc !== undefined && acc.added !== null && acc.disposed !== null;
 
       if (isReported && acc) {
-        reportedPeriods += 1;
-        totalAdded += acc.added ?? ZERO_CASES;
-        totalDisposed += acc.disposed ?? ZERO_CASES;
         const periodRate =
           (acc.added ?? ZERO_CASES) > ZERO_CASES
             ? (acc.disposed ?? ZERO_CASES) / (acc.added ?? ZERO_CASES)
@@ -238,28 +271,8 @@ export function aggregateClearanceRates(
       }
     }
 
-    const completenessRatio =
-      totalPeriods > ZERO_CASES ? reportedPeriods / totalPeriods : ZERO_CASES;
-    const completenessTier = getCompletenessTier(reportedPeriods, totalPeriods);
-    const isSufficientData =
-      completenessTier !== CompletenessTier.INSUFFICIENT &&
-      completenessRatio >= COMPLETENESS_CONFIG.MIN_REPORTING_RATIO;
-
-    const clearanceRate =
-      isSufficientData && totalAdded > ZERO_CASES
-        ? totalDisposed / totalAdded
-        : null;
-
     summaries.push({
       county,
-      added: totalAdded,
-      disposed: totalDisposed,
-      clearanceRate,
-      reportedPeriods,
-      totalPeriods,
-      completenessRatio,
-      completenessTier,
-      isSufficientData,
       monthlySeries,
     });
   }

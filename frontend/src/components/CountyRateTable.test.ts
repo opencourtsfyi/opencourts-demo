@@ -1,54 +1,50 @@
 import { describe, it, expect, vi } from "vitest";
 import { renderCountyRateTable } from "./CountyRateTable";
-import { CompletenessTier } from "../constants/clearanceThresholds";
 import { t } from "../i18n";
-import type { CountyClearanceSummary } from "../services/clearanceData";
+import type {
+  CountyClearanceSummary,
+  MonthlyPeriodPoint,
+} from "../services/clearanceData";
+
+function makeSeries(
+  reportedCount: number,
+  totalCount: number,
+  added: number,
+  disposed: number,
+): MonthlyPeriodPoint[] {
+  return Array.from({ length: totalCount }, (_, i) => {
+    const isReported = i < reportedCount;
+    const isFirst = i === 0 && isReported;
+    return {
+      year: 2025,
+      month: ((6 + i) % 12) + 1,
+      added: isReported ? (isFirst ? added : 0) : null,
+      disposed: isReported ? (isFirst ? disposed : 0) : null,
+      clearanceRate:
+        isReported && isFirst && added > 0 ? disposed / added : null,
+      isReported,
+      missingReason: isReported ? null : "DNR",
+    };
+  });
+}
 
 describe("CountyRateTable component", () => {
   const sampleSummaries: CountyClearanceSummary[] = [
     {
       county: "Abbeville",
-      added: 100,
-      disposed: 22,
-      clearanceRate: 0.22,
-      reportedPeriods: 12,
-      totalPeriods: 12,
-      completenessRatio: 1,
-      completenessTier: CompletenessTier.COMPLETE,
-      isSufficientData: true,
+      monthlySeries: makeSeries(12, 12, 100, 22),
     },
     {
       county: "Aiken",
-      added: 100,
-      disposed: 88,
-      clearanceRate: 0.88,
-      reportedPeriods: 9,
-      totalPeriods: 12,
-      completenessRatio: 0.75,
-      completenessTier: CompletenessTier.PARTIAL,
-      isSufficientData: true,
+      monthlySeries: makeSeries(9, 12, 100, 88),
     },
     {
       county: "Charleston",
-      added: 100,
-      disposed: 104,
-      clearanceRate: 1.04,
-      reportedPeriods: 12,
-      totalPeriods: 12,
-      completenessRatio: 1,
-      completenessTier: CompletenessTier.COMPLETE,
-      isSufficientData: true,
+      monthlySeries: makeSeries(12, 12, 100, 104),
     },
     {
       county: "Allendale",
-      added: 0,
-      disposed: 0,
-      clearanceRate: null,
-      reportedPeriods: 2,
-      totalPeriods: 12,
-      completenessRatio: 2 / 12,
-      completenessTier: CompletenessTier.INSUFFICIENT,
-      isSufficientData: false,
+      monthlySeries: makeSeries(2, 12, 0, 0),
     },
   ];
 

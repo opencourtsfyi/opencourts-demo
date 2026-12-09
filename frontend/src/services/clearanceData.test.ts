@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import {
   aggregateClearanceRates,
+  computeCountySummaryMetrics,
   getDefaultDateRange,
   loadGoldCaseloadRecords,
   type GoldCaseloadRecord,
@@ -51,8 +52,8 @@ describe("clearanceData service", () => {
       });
 
       expect(summaries).toHaveLength(1);
-      expect(summaries[0]).toMatchObject({
-        county: "Aiken",
+      expect(summaries[0].county).toBe("Aiken");
+      expect(computeCountySummaryMetrics(summaries[0])).toMatchObject({
         added: 100,
         disposed: 85,
         clearanceRate: 0.85,
@@ -110,8 +111,8 @@ describe("clearanceData service", () => {
       });
 
       expect(summaries).toHaveLength(1);
-      expect(summaries[0]).toMatchObject({
-        county: "Aiken",
+      expect(summaries[0].county).toBe("Aiken");
+      expect(computeCountySummaryMetrics(summaries[0])).toMatchObject({
         added: 100,
         disposed: 80,
         clearanceRate: 0.8,
@@ -155,8 +156,8 @@ describe("clearanceData service", () => {
       });
 
       expect(summaries).toHaveLength(1);
-      expect(summaries[0]).toMatchObject({
-        county: "Abbeville",
+      expect(summaries[0].county).toBe("Abbeville");
+      expect(computeCountySummaryMetrics(summaries[0])).toMatchObject({
         added: 30,
         disposed: 0,
         clearanceRate: 0,
@@ -208,12 +209,13 @@ describe("clearanceData service", () => {
         end: { year: 2025, month: 8 },
       });
 
-      expect(summaries[0].added).toBe(40);
-      expect(summaries[0].disposed).toBe(36);
-      expect(summaries[0].reportedPeriods).toBe(1);
-      expect(summaries[0].totalPeriods).toBe(2);
-      expect(summaries[0].completenessTier).toBe(CompletenessTier.PARTIAL);
-      expect(summaries[0].isSufficientData).toBe(true);
+      const metrics = computeCountySummaryMetrics(summaries[0]);
+      expect(metrics.added).toBe(40);
+      expect(metrics.disposed).toBe(36);
+      expect(metrics.reportedPeriods).toBe(1);
+      expect(metrics.totalPeriods).toBe(2);
+      expect(metrics.completenessTier).toBe(CompletenessTier.PARTIAL);
+      expect(metrics.isSufficientData).toBe(true);
       expect(summaries[0].monthlySeries?.[1]).toMatchObject({
         year: 2025,
         month: 8,
@@ -268,11 +270,12 @@ describe("clearanceData service", () => {
         end: { year: 2025, month: 9 },
       });
 
-      expect(summaries[0].reportedPeriods).toBe(1);
-      expect(summaries[0].totalPeriods).toBe(3);
-      expect(summaries[0].completenessTier).toBe(CompletenessTier.INSUFFICIENT);
-      expect(summaries[0].isSufficientData).toBe(false);
-      expect(summaries[0].clearanceRate).toBeNull();
+      const metrics = computeCountySummaryMetrics(summaries[0]);
+      expect(metrics.reportedPeriods).toBe(1);
+      expect(metrics.totalPeriods).toBe(3);
+      expect(metrics.completenessTier).toBe(CompletenessTier.INSUFFICIENT);
+      expect(metrics.isSufficientData).toBe(false);
+      expect(metrics.clearanceRate).toBeNull();
     });
 
     it("returns null clearanceRate when added cases is 0", () => {
@@ -293,7 +296,9 @@ describe("clearanceData service", () => {
         end: { year: 2025, month: 7 },
       });
 
-      expect(summaries[0].clearanceRate).toBeNull();
+      expect(
+        computeCountySummaryMetrics(summaries[0]).clearanceRate,
+      ).toBeNull();
     });
 
     it("sorts summaries alphabetically by county", () => {
@@ -371,18 +376,20 @@ describe("clearanceData service", () => {
         end: { year: 2024, month: 8 },
       });
       expect(summaries2024).toHaveLength(1);
-      expect(summaries2024[0].added).toBe(100);
-      expect(summaries2024[0].disposed).toBe(89);
-      expect(summaries2024[0].clearanceRate).toBe(0.89);
+      const metrics2024 = computeCountySummaryMetrics(summaries2024[0]);
+      expect(metrics2024.added).toBe(100);
+      expect(metrics2024.disposed).toBe(89);
+      expect(metrics2024.clearanceRate).toBe(0.89);
 
       const summaries2023 = aggregateClearanceRates(records, {
         start: { year: 2023, month: 8 },
         end: { year: 2023, month: 8 },
       });
       expect(summaries2023).toHaveLength(1);
-      expect(summaries2023[0].added).toBe(50);
-      expect(summaries2023[0].disposed).toBe(69);
-      expect(summaries2023[0].clearanceRate).toBe(1.38);
+      const metrics2023 = computeCountySummaryMetrics(summaries2023[0]);
+      expect(metrics2023.added).toBe(50);
+      expect(metrics2023.disposed).toBe(69);
+      expect(metrics2023.clearanceRate).toBe(1.38);
     });
 
     it("returns empty summaries when no records match the date range", () => {

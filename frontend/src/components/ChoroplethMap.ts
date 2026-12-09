@@ -8,9 +8,11 @@ import {
   getClearanceStatus,
   MAP_DIMENSIONS,
 } from "../constants/clearanceThresholds";
-import type {
-  CountyClearanceSummary,
-  DateRangeFilter,
+import {
+  computeCountySummaryMetrics,
+  type CountyClearanceSummary,
+  type CountySummaryMetrics,
+  type DateRangeFilter,
 } from "../services/clearanceData";
 import { formatClearanceRate, formatDateRange } from "../utils/formatters";
 import { t } from "../i18n";
@@ -27,27 +29,13 @@ export type ScTopology = Topology<{
 const SVG_NS = "http://www.w3.org/2000/svg";
 const PATTERN_SIZE = 8;
 
-function getSummarySufficiency(summary?: CountyClearanceSummary): boolean {
-  if (!summary) {
-    return false;
-  }
-  if (summary.isSufficientData !== undefined) {
-    return summary.isSufficientData;
-  }
-  return summary.clearanceRate !== null;
-}
-
-function formatCompletenessText(summary?: CountyClearanceSummary): string {
-  if (!summary || summary.totalPeriods === undefined) {
-    return t("completenessInsufficient");
-  }
-  const reported = summary.reportedPeriods ?? 0;
-  const total = summary.totalPeriods;
-  const ratio = summary.completenessRatio ?? 0;
-  const percent = Math.round(ratio * COMPLETENESS_CONFIG.PERCENT_MULTIPLIER);
+function formatCompletenessText(metrics: CountySummaryMetrics): string {
+  const percent = Math.round(
+    metrics.completenessRatio * COMPLETENESS_CONFIG.PERCENT_MULTIPLIER,
+  );
   return t("completenessSummary")
-    .replace("{reported}", String(reported))
-    .replace("{total}", String(total))
+    .replace("{reported}", String(metrics.reportedPeriods))
+    .replace("{total}", String(metrics.totalPeriods))
     .replace("{percent}", String(percent));
 }
 
@@ -55,14 +43,14 @@ function buildRegionLabel(
   countyName: string,
   summary?: CountyClearanceSummary,
 ): string {
-  const isSufficient = getSummarySufficiency(summary);
-  const rateText = isSufficient
-    ? formatClearanceRate(summary?.clearanceRate ?? null)
-    : t("insufficientDataLabel");
-  if (summary?.totalPeriods !== undefined) {
-    return `${countyName}: ${rateText} (${formatCompletenessText(summary)})`;
+  if (!summary) {
+    return `${countyName}: ${t("insufficientDataLabel")}`;
   }
-  return `${countyName}: ${rateText}`;
+  const metrics = computeCountySummaryMetrics(summary);
+  const rateText = metrics.isSufficientData
+    ? formatClearanceRate(metrics.clearanceRate)
+    : t("insufficientDataLabel");
+  return `${countyName}: ${rateText} (${formatCompletenessText(metrics)})`;
 }
 
 export interface ChoroplethMapElement extends SVGSVGElement {
@@ -168,10 +156,10 @@ export function renderChoroplethMap(
     .attr("class", (d) => {
       const countyName = d.properties?.name ?? "";
       const summary = summaryByCounty.get(countyName.toLowerCase());
-      const isSufficient = getSummarySufficiency(summary);
+      const metrics = summary ? computeCountySummaryMetrics(summary) : null;
       const statusClass = getClearanceStatus(
-        summary?.clearanceRate ?? null,
-        isSufficient,
+        metrics?.clearanceRate ?? null,
+        metrics?.isSufficientData ?? false,
       );
       const isSelected = Boolean(
         selectedCounty &&

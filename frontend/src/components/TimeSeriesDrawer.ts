@@ -2,11 +2,13 @@ import {
   CHART_DIMENSIONS,
   COMPLETENESS_CONFIG,
   CompletenessTier,
+  type CompletenessTierType,
 } from "../constants/clearanceThresholds";
 import { t } from "../i18n";
-import type {
-  CountyClearanceSummary,
-  MonthlyPeriodPoint,
+import {
+  computeCountySummaryMetrics,
+  type CountyClearanceSummary,
+  type MonthlyPeriodPoint,
 } from "../services/clearanceData";
 import { formatClearanceRate, formatMonthYear } from "../utils/formatters";
 import { MapTooltip } from "./MapTooltip";
@@ -48,13 +50,15 @@ function attachPointTooltip(
   });
 }
 
-function getCompletenessBadgeLabel(summary: CountyClearanceSummary): string {
-  switch (summary.completenessTier) {
+function getCompletenessBadgeLabel(
+  completenessTier: CompletenessTierType,
+): string {
+  switch (completenessTier) {
     case CompletenessTier.COMPLETE:
       return t("completenessComplete");
     case CompletenessTier.PARTIAL:
       return t("completenessPartial");
-    default:
+    case CompletenessTier.INSUFFICIENT:
       return t("completenessInsufficient");
   }
 }
@@ -62,20 +66,21 @@ function getCompletenessBadgeLabel(summary: CountyClearanceSummary): string {
 export function buildTimelineSummaryText(
   summary: CountyClearanceSummary,
 ): string {
-  const series = summary.monthlySeries ?? [];
-  const total = summary.totalPeriods ?? series.length;
-  const reported =
-    summary.reportedPeriods ?? series.filter((p) => p.isReported).length;
-  const missingPoints = series.filter((p) => !p.isReported);
+  const { totalPeriods, reportedPeriods } =
+    computeCountySummaryMetrics(summary);
+  const missingCount = totalPeriods - reportedPeriods;
 
-  if (missingPoints.length === 0) {
-    return t("drawerSummaryAllReported").replace("{total}", String(total));
+  if (missingCount === 0) {
+    return t("drawerSummaryAllReported").replace(
+      "{total}",
+      String(totalPeriods),
+    );
   }
 
   return t("drawerSummaryWithMissing")
-    .replace("{reported}", String(reported))
-    .replace("{total}", String(total))
-    .replace("{missingCount}", String(missingPoints.length));
+    .replace("{reported}", String(reportedPeriods))
+    .replace("{total}", String(totalPeriods))
+    .replace("{missingCount}", String(missingCount));
 }
 
 function renderTimeSeriesSvg(
@@ -291,35 +296,34 @@ export function renderTimeSeriesDrawer(
   header.appendChild(heading);
   drawer.appendChild(header);
 
+  const metrics = computeCountySummaryMetrics(summary);
   const meta = document.createElement("div");
   meta.className = "drawer-meta";
 
   const badge = document.createElement("span");
-  badge.className = `completeness-badge tier-${summary.completenessTier ?? CompletenessTier.INSUFFICIENT}`;
-  badge.textContent = getCompletenessBadgeLabel(summary);
+  badge.className = `completeness-badge tier-${metrics.completenessTier}`;
+  badge.textContent = getCompletenessBadgeLabel(metrics.completenessTier);
 
   const rateSpan = document.createElement("span");
   rateSpan.className = "drawer-overall-rate";
-  rateSpan.textContent = summary.isSufficientData
-    ? formatClearanceRate(summary.clearanceRate)
+  rateSpan.textContent = metrics.isSufficientData
+    ? formatClearanceRate(metrics.clearanceRate)
     : t("insufficientDataLabel");
 
-  const reported = summary.reportedPeriods ?? 0;
-  const total = summary.totalPeriods ?? 0;
   const pct = Math.round(
-    (summary.completenessRatio ?? 0) * COMPLETENESS_CONFIG.PERCENT_MULTIPLIER,
+    metrics.completenessRatio * COMPLETENESS_CONFIG.PERCENT_MULTIPLIER,
   );
   const periodsSpan = document.createElement("span");
   periodsSpan.className = "drawer-periods-count";
   periodsSpan.textContent = t("completenessSummary")
-    .replace("{reported}", String(reported))
-    .replace("{total}", String(total))
+    .replace("{reported}", String(metrics.reportedPeriods))
+    .replace("{total}", String(metrics.totalPeriods))
     .replace("{percent}", String(pct));
 
   meta.append(badge, rateSpan, periodsSpan);
   drawer.appendChild(meta);
 
-  const series = summary.monthlySeries ?? [];
+  const series = summary.monthlySeries;
   if (series.length > 0) {
     drawer.appendChild(renderTimeSeriesSvg(summary.county, series));
 

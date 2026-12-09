@@ -7,8 +7,34 @@ import * as clearanceDataService from "../../src/services/clearanceData";
 describe("App Integration", () => {
   let root: HTMLElement;
   const sampleSummaries: CountyClearanceSummary[] = [
-    { county: "Abbeville", added: 100, disposed: 22, clearanceRate: 0.22 },
-    { county: "Charleston", added: 100, disposed: 104, clearanceRate: 1.04 },
+    {
+      county: "Abbeville",
+      monthlySeries: [
+        {
+          year: 2025,
+          month: 7,
+          added: 100,
+          disposed: 22,
+          clearanceRate: 0.22,
+          isReported: true,
+          missingReason: null,
+        },
+      ],
+    },
+    {
+      county: "Charleston",
+      monthlySeries: [
+        {
+          year: 2025,
+          month: 7,
+          added: 100,
+          disposed: 104,
+          clearanceRate: 1.04,
+          isReported: true,
+          missingReason: null,
+        },
+      ],
+    },
   ];
 
   beforeEach(() => {
@@ -917,7 +943,7 @@ describe("App Integration", () => {
       expect(drawer?.querySelectorAll("g.chart-point-missing")).toHaveLength(1);
       expect(
         drawer?.querySelector(".drawer-timeline-summary")?.textContent,
-      ).toContain("August 2025 (DNR)");
+      ).toContain("1 missing or non-numeric.");
     });
   });
 });
