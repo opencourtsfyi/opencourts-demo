@@ -35,8 +35,6 @@ export type CompletenessTierType =
 export const MAP_DIMENSIONS = {
   WIDTH: 800,
   HEIGHT: 560,
-  CALLOUT_MIN_WIDTH: 44,
-  CALLOUT_MIN_HEIGHT: 30,
 } as const;
 
 export const DEFAULT_REPORT_PERIOD = {

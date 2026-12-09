@@ -70,6 +70,10 @@ test.describe("Map View", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
 
+    // Tests wait for the data to load into map before checking legend
+    // else rerender of legend can happen mid-test causing flakiness
+    await expect(page.locator("svg path.county-path").first()).toBeVisible();
+
     const legendList = page.locator(".legend-list");
     await expect(legendList).toBeVisible();
     await expect(legendList).toHaveCSS("flex-direction", "column");

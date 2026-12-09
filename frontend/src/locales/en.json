@@ -9,7 +9,6 @@
   "legendTier4": "≥120% (Very High)",
   "legendInsufficientData": "Insufficient Data (<50% reported)",
   "insufficientDataLabel": "Insufficient Data",
-  "insufficientDataShort": "Insuff.",
   "dateRangeSeparator": "to",
   "mapAriaLabel": "South Carolina County Clearance Rates Choropleth Map",
   "mapTitle": "South Carolina Probate Clearance Rates",

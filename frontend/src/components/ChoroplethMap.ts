@@ -26,7 +26,6 @@ export type ScTopology = Topology<{
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const PATTERN_SIZE = 8;
-const CENTER_DIVISOR = 2;
 
 function getSummarySufficiency(summary?: CountyClearanceSummary): boolean {
   if (!summary) {
@@ -140,10 +139,6 @@ export function renderChoroplethMap(
     .attr("stroke-width", 2.5);
 
   const countyGroup = svg.append("g").attr("class", "counties-layer");
-  const calloutGroup = svg
-    .append("g")
-    .attr("class", "callouts-layer")
-    .attr("aria-hidden", "true");
 
   if (!topology) {
     return svgElement;
@@ -164,7 +159,7 @@ export function renderChoroplethMap(
     tooltip.hide();
   };
 
-  const paths = countyGroup
+  countyGroup
     .selectAll<SVGPathElement, Feature<Geometry, CountyProperties>>(
       "path.county-path",
     )
@@ -260,36 +255,6 @@ export function renderChoroplethMap(
         );
       }
     });
-
-  paths.each(function (d) {
-    const countyName = d.properties?.name ?? "";
-    const summary = summaryByCounty.get(countyName.toLowerCase());
-    if (getSummarySufficiency(summary)) {
-      return;
-    }
-    const centroid = pathGenerator.centroid(d);
-    if (
-      !Number.isFinite(centroid[0]) ||
-      !Number.isFinite(centroid[1]) ||
-      typeof this.getBBox !== "function"
-    ) {
-      return;
-    }
-    const bbox = this.getBBox();
-    if (
-      bbox.width >= MAP_DIMENSIONS.CALLOUT_MIN_WIDTH &&
-      bbox.height >= MAP_DIMENSIONS.CALLOUT_MIN_HEIGHT
-    ) {
-      calloutGroup
-        .append("text")
-        .attr("class", "insufficient-callout")
-        .attr("x", bbox.x + bbox.width / CENTER_DIVISOR)
-        .attr("y", bbox.y + bbox.height / CENTER_DIVISOR)
-        .attr("text-anchor", "middle")
-        .attr("dominant-baseline", "central")
-        .text(t("insufficientDataShort"));
-    }
-  });
 
   return svgElement;
 }
