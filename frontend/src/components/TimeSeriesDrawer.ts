@@ -9,6 +9,7 @@ import type {
   MonthlyPeriodPoint,
 } from "../services/clearanceData";
 import { formatClearanceRate, formatMonthYear } from "../utils/formatters";
+import { MapTooltip } from "./MapTooltip";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const DEFAULT_MAX_RATE = 1.5;
@@ -17,6 +18,35 @@ const RATE_HEADROOM_FACTOR = 1.1;
 const PERCENT_FACTOR = 100;
 const TICK_COUNT = 3;
 const HALF_DIVISOR = 2;
+const HIT_TARGET_MULTIPLIER = 2;
+
+function attachPointTooltip(
+  element: SVGElement,
+  label: string,
+  getTooltip: () => MapTooltip,
+): void {
+  element.addEventListener("mouseover", (event: MouseEvent) => {
+    getTooltip().show(label, {
+      clientX: event.clientX,
+      clientY: event.clientY,
+    });
+  });
+  element.addEventListener("mousemove", (event: MouseEvent) => {
+    getTooltip().move({
+      clientX: event.clientX,
+      clientY: event.clientY,
+    });
+  });
+  element.addEventListener("mouseout", () => {
+    getTooltip().hide();
+  });
+  element.addEventListener("focus", () => {
+    getTooltip().showForElement(label, element);
+  });
+  element.addEventListener("blur", () => {
+    getTooltip().hide();
+  });
+}
 
 function getCompletenessBadgeLabel(summary: CountyClearanceSummary): string {
   switch (summary.completenessTier) {
@@ -145,6 +175,14 @@ function renderTimeSeriesSvg(
 
   // Plot reported points & missing markers
   const baselineY = CHART_DIMENSIONS.PADDING_TOP + plotHeight;
+  let tooltip: MapTooltip | null = null;
+  const getTooltip = (): MapTooltip => {
+    if (!tooltip) {
+      tooltip = new MapTooltip();
+    }
+    return tooltip;
+  };
+
   series.forEach((point, idx) => {
     const x = xForIndex(idx);
     const monthLabel = formatMonthYear({
@@ -153,27 +191,40 @@ function renderTimeSeriesSvg(
     });
     if (point.isReported && point.clearanceRate !== null) {
       const y = yForRate(point.clearanceRate);
+      const label = `${monthLabel}: ${formatClearanceRate(point.clearanceRate)}`;
       const circle = document.createElementNS(SVG_NS, "circle");
       circle.setAttribute("class", "chart-point-reported");
       circle.setAttribute("cx", String(x));
       circle.setAttribute("cy", String(y));
       circle.setAttribute("r", String(CHART_DIMENSIONS.POINT_RADIUS));
-      const title = document.createElementNS(SVG_NS, "title");
-      title.textContent = `${monthLabel}: ${formatClearanceRate(point.clearanceRate)}`;
-      circle.appendChild(title);
+      circle.setAttribute("tabindex", "0");
+      circle.setAttribute("role", "img");
+      circle.setAttribute("aria-label", label);
+      attachPointTooltip(circle, label, getTooltip);
       svg.appendChild(circle);
     } else {
       const size = CHART_DIMENSIONS.MISSING_MARKER_SIZE;
+      const label = `${monthLabel}: ${point.missingReason ?? t("missingReasonDefault")}`;
       const markerGroup = document.createElementNS(SVG_NS, "g");
       markerGroup.setAttribute("class", "chart-point-missing");
+      markerGroup.setAttribute("tabindex", "0");
+      markerGroup.setAttribute("role", "img");
+      markerGroup.setAttribute("aria-label", label);
+
+      const hitTarget = document.createElementNS(SVG_NS, "circle");
+      hitTarget.setAttribute("cx", String(x));
+      hitTarget.setAttribute("cy", String(baselineY));
+      hitTarget.setAttribute("r", String(size * HIT_TARGET_MULTIPLIER));
+      hitTarget.setAttribute("fill", "transparent");
+      hitTarget.setAttribute("stroke", "none");
+
       const cross = document.createElementNS(SVG_NS, "path");
       cross.setAttribute(
         "d",
         `M ${x - size} ${baselineY - size} L ${x + size} ${baselineY + size} M ${x + size} ${baselineY - size} L ${x - size} ${baselineY + size}`,
       );
-      const title = document.createElementNS(SVG_NS, "title");
-      title.textContent = `${monthLabel}: ${point.missingReason ?? "Missing"}`;
-      markerGroup.append(cross, title);
+      markerGroup.append(hitTarget, cross);
+      attachPointTooltip(markerGroup, label, getTooltip);
       svg.appendChild(markerGroup);
     }
   });

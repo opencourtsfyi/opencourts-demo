@@ -248,6 +248,97 @@ test.describe("Map View", () => {
       await expect(drawer.locator(".drawer-close-btn")).toHaveCount(0);
       await expect(drawer).toBeVisible();
     });
+
+    test("displays custom tooltip on hover for drawer chart points without native SVG title and dismisses on Escape", async ({
+      page,
+    }) => {
+      await page.route("**/data/caseloads_sample.json", async (route) => {
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify([
+            {
+              file: "2025-07.csv",
+              category: "Estate",
+              month: 7,
+              year: 2025,
+              county: "Allendale",
+              metric: "Added",
+              value: 10,
+            },
+            {
+              file: "2025-07.csv",
+              category: "Estate",
+              month: 7,
+              year: 2025,
+              county: "Allendale",
+              metric: "Disposed",
+              value: 9,
+            },
+            {
+              file: "2025-08.csv",
+              category: "Estate",
+              month: 8,
+              year: 2025,
+              county: "Allendale",
+              metric: "Added",
+              value: "DNR",
+            },
+            {
+              file: "2025-08.csv",
+              category: "Estate",
+              month: 8,
+              year: 2025,
+              county: "Allendale",
+              metric: "Disposed",
+              value: "DNR",
+            },
+            {
+              file: "2025-09.csv",
+              category: "Estate",
+              month: 9,
+              year: 2025,
+              county: "Allendale",
+              metric: "Added",
+              value: 10,
+            },
+            {
+              file: "2025-09.csv",
+              category: "Estate",
+              month: 9,
+              year: 2025,
+              county: "Allendale",
+              metric: "Disposed",
+              value: 10,
+            },
+          ]),
+        });
+      });
+
+      await page.goto("/");
+      const allendalePath = page.locator("svg path[data-county='Allendale']");
+      await allendalePath.click();
+
+      const drawer = page.locator(".trendline-drawer");
+      await expect(drawer).toContainText("Allendale");
+
+      const reportedPoint = drawer.locator("circle.chart-point-reported").first();
+      const missingMarker = drawer.locator("g.chart-point-missing").first();
+      await expect(reportedPoint.locator("title")).toHaveCount(0);
+      await expect(missingMarker.locator("title")).toHaveCount(0);
+
+      const tooltip = page.locator(".map-tooltip");
+      await reportedPoint.hover();
+      await expect(tooltip).toBeVisible();
+      await expect(tooltip).toContainText("July 2025: 90%");
+
+      await missingMarker.hover();
+      await expect(tooltip).toBeVisible();
+      await expect(tooltip).toContainText("August 2025: DNR");
+
+      await page.keyboard.press("Escape");
+      await expect(tooltip).not.toBeVisible();
+    });
   });
 
   test.describe("Date Range Selector and Filtering", () => {

@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import {
   buildTimelineSummaryText,
   renderTimeSeriesDrawer,
@@ -70,13 +70,13 @@ describe("TimeSeriesDrawer component", () => {
 
     const missingMarkers = drawer.querySelectorAll("g.chart-point-missing");
     expect(missingMarkers).toHaveLength(1);
-    expect(missingMarkers[0].textContent).toContain("DNR");
+    expect(missingMarkers[0].getAttribute("aria-label")).toContain("DNR");
   });
 
   it("renders dynamic screen reader summary identifying missing periods", () => {
     const summaryText = buildTimelineSummaryText(partialSummary);
     expect(summaryText).toContain("3 of 4 periods reported");
-    expect(summaryText).toContain("August 2025 (DNR)");
+    expect(summaryText).toContain("1 missing or non-numeric.");
 
     const drawer = renderTimeSeriesDrawer(partialSummary);
     const srEl = drawer.querySelector(".drawer-timeline-summary");
@@ -115,5 +115,111 @@ describe("TimeSeriesDrawer component", () => {
     };
     const drawer = renderTimeSeriesDrawer(emptySummary);
     expect(drawer.querySelector(".drawer-empty-msg")).not.toBeNull();
+  });
+
+  describe("custom chart tooltips", () => {
+    let container: HTMLElement;
+
+    beforeEach(() => {
+      container = document.createElement("div");
+      document.body.appendChild(container);
+    });
+
+    afterEach(() => {
+      container.remove();
+      document.querySelectorAll(".map-tooltip").forEach((el) => el.remove());
+    });
+
+    it("replaces native SVG <title> tooltips with accessible attributes on chart points and missing markers", () => {
+      const drawer = renderTimeSeriesDrawer(partialSummary);
+      container.appendChild(drawer);
+
+      const reportedPoint = drawer.querySelector<SVGCircleElement>(
+        "circle.chart-point-reported",
+      );
+      const missingMarker = drawer.querySelector<SVGGElement>(
+        "g.chart-point-missing",
+      );
+
+      expect(reportedPoint?.querySelector("title")).toBeNull();
+      expect(missingMarker?.querySelector("title")).toBeNull();
+      expect(reportedPoint?.getAttribute("tabindex")).toBe("0");
+      expect(missingMarker?.getAttribute("tabindex")).toBe("0");
+      expect(reportedPoint?.getAttribute("aria-label")).toBe("July 2025: 90%");
+      expect(missingMarker?.getAttribute("aria-label")).toBe(
+        "August 2025: DNR",
+      );
+    });
+
+    it("shows and hides custom tooltip on mouseover and mouseout for reported and missing points", () => {
+      const drawer = renderTimeSeriesDrawer(partialSummary);
+      container.appendChild(drawer);
+
+      const reportedPoint = drawer.querySelector<SVGCircleElement>(
+        "circle.chart-point-reported",
+      );
+      const missingMarker = drawer.querySelector<SVGGElement>(
+        "g.chart-point-missing",
+      );
+
+      reportedPoint?.dispatchEvent(
+        new MouseEvent("mouseover", {
+          bubbles: true,
+          clientX: 120,
+          clientY: 140,
+        }),
+      );
+      const tooltip = document.querySelector<HTMLElement>(".map-tooltip");
+      expect(tooltip).not.toBeNull();
+      expect(tooltip?.getAttribute("aria-hidden")).toBe("false");
+      expect(tooltip?.textContent).toBe("July 2025: 90%");
+
+      reportedPoint?.dispatchEvent(
+        new MouseEvent("mouseout", { bubbles: true }),
+      );
+      expect(tooltip?.getAttribute("aria-hidden")).toBe("true");
+
+      missingMarker?.dispatchEvent(
+        new MouseEvent("mouseover", {
+          bubbles: true,
+          clientX: 160,
+          clientY: 180,
+        }),
+      );
+      expect(tooltip?.getAttribute("aria-hidden")).toBe("false");
+      expect(tooltip?.textContent).toBe("August 2025: DNR");
+
+      missingMarker?.dispatchEvent(
+        new MouseEvent("mouseout", { bubbles: true }),
+      );
+      expect(tooltip?.getAttribute("aria-hidden")).toBe("true");
+    });
+
+    it("shows custom tooltip on focus and hides on blur for keyboard navigation parity", () => {
+      const drawer = renderTimeSeriesDrawer(partialSummary);
+      container.appendChild(drawer);
+
+      const reportedPoint = drawer.querySelector<SVGCircleElement>(
+        "circle.chart-point-reported",
+      );
+      const missingMarker = drawer.querySelector<SVGGElement>(
+        "g.chart-point-missing",
+      );
+
+      reportedPoint?.dispatchEvent(new FocusEvent("focus", { bubbles: true }));
+      const tooltip = document.querySelector<HTMLElement>(".map-tooltip");
+      expect(tooltip?.getAttribute("aria-hidden")).toBe("false");
+      expect(tooltip?.textContent).toBe("July 2025: 90%");
+
+      reportedPoint?.dispatchEvent(new FocusEvent("blur", { bubbles: true }));
+      expect(tooltip?.getAttribute("aria-hidden")).toBe("true");
+
+      missingMarker?.dispatchEvent(new FocusEvent("focus", { bubbles: true }));
+      expect(tooltip?.getAttribute("aria-hidden")).toBe("false");
+      expect(tooltip?.textContent).toBe("August 2025: DNR");
+
+      missingMarker?.dispatchEvent(new FocusEvent("blur", { bubbles: true }));
+      expect(tooltip?.getAttribute("aria-hidden")).toBe("true");
+    });
   });
 });
