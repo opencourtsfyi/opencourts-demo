@@ -281,6 +281,25 @@ export function aggregateClearanceRates(
   return summaries;
 }
 
+export function createMissingCountySummary(
+  county: string,
+  dateRange: DateRangeFilter,
+): CountyClearanceSummary {
+  const expectedMonths = generateMonthYearList(dateRange.start, dateRange.end);
+  return {
+    county,
+    monthlySeries: expectedMonths.map(({ year, month }) => ({
+      year,
+      month,
+      added: null,
+      disposed: null,
+      clearanceRate: null,
+      isReported: false,
+      missingReason: MISSING_REASON,
+    })),
+  };
+}
+
 export async function loadGoldCaseloadRecords(
   url: string = GOLD_DATA_PATH,
 ): Promise<GoldCaseloadRecord[]> {

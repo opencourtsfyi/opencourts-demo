@@ -4,6 +4,7 @@ import {
 } from "../constants/clearanceThresholds";
 import { t } from "../i18n";
 import {
+  createMissingCountySummary,
   getDefaultDateRange,
   type CountyClearanceSummary,
   type DateRangeFilter,
@@ -189,10 +190,7 @@ export function renderClearancePage(
     const summary = county
       ? (summaries.find(
           (s) => s.county.toLowerCase() === county.toLowerCase(),
-        ) ?? {
-          county,
-          monthlySeries: [],
-        })
+        ) ?? createMissingCountySummary(county, dateRange))
       : null;
 
     const drawerEl = renderTimeSeriesDrawer(summary);

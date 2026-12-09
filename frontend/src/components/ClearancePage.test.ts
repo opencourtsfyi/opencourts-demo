@@ -645,5 +645,35 @@ describe("ClearancePage component", () => {
         root.remove();
       }
     });
+
+    it("renders a full gap chart in the drawer when clicking a county on the map with no data", () => {
+      renderClearancePage(root, {
+        summaries: sampleSummaries,
+        topology,
+        dateRange: {
+          start: { year: 2025, month: 7 },
+          end: { year: 2025, month: 9 },
+        },
+      });
+
+      const barnwellPath = root.querySelector<SVGPathElement>(
+        'path[data-county="Barnwell"]',
+      );
+      expect(barnwellPath).not.toBeNull();
+
+      barnwellPath?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+
+      const drawer = root.querySelector<HTMLElement>(".trendline-drawer");
+      expect(drawer).not.toBeNull();
+      expect(drawer?.querySelector("h3")?.textContent).toBe(
+        "Barnwell County Trendline",
+      );
+      expect(drawer?.querySelector("svg.trendline-svg")).not.toBeNull();
+      expect(drawer?.querySelectorAll("g.chart-point-missing")).toHaveLength(3);
+      expect(
+        drawer?.querySelectorAll("circle.chart-point-reported"),
+      ).toHaveLength(0);
+      expect(drawer?.textContent).not.toContain(t("drawerNoSeries"));
+    });
   });
 });
