@@ -232,21 +232,38 @@ describe("ClearancePage component", () => {
     ).toBe(false);
   });
 
-  it("shows an error in the map and table containers instead of a spinner when loadError is true", () => {
+  it("shows a single alert banner in the header and hides the map and table when loadError is true", () => {
     renderClearancePage(root, {
       summaries: [],
       loadError: true,
     });
 
     expect(root.querySelector(".loading-spinner")).toBeNull();
-    expect(root.querySelector(".error-banner")?.textContent).toBe(
-      t("errorLoadingData"),
+    const banners = root.querySelectorAll(".error-banner");
+    expect(banners).toHaveLength(1);
+    expect(banners[0].textContent).toBe(t("errorLoadingData"));
+    expect(banners[0].getAttribute("role")).toBe("alert");
+    expect(banners[0].closest(".clearance-header")).not.toBeNull();
+    expect(root.querySelector(".map-box")?.classList.contains("hidden")).toBe(
+      true,
     );
-    expect(root.querySelector(".map-box .data-load-error")).not.toBeNull();
     expect(
-      root.querySelector(".table-section .data-load-error"),
-    ).not.toBeNull();
+      root.querySelector(".table-section")?.classList.contains("hidden"),
+    ).toBe(true);
     expect(root.querySelector(".no-records-notice")).toBeNull();
+  });
+
+  it("removes the error banner and shows the sections again once loadError clears", () => {
+    renderClearancePage(root, { summaries: [], loadError: true });
+    renderClearancePage(root, { summaries: sampleSummaries, topology });
+
+    expect(root.querySelector(".error-banner")).toBeNull();
+    expect(root.querySelector(".map-box")?.classList.contains("hidden")).toBe(
+      false,
+    );
+    expect(
+      root.querySelector(".table-section")?.classList.contains("hidden"),
+    ).toBe(false);
   });
 
   describe("bi-directional map and table selection synchronization", () => {

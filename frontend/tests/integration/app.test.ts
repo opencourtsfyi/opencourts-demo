@@ -68,6 +68,7 @@ describe("App Integration", () => {
       clearanceDataService,
       "loadGoldCaseloadRecords",
     ).mockRejectedValueOnce(new Error("Network error"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
 
     await initApp(root);
 

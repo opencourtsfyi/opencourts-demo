@@ -212,6 +212,17 @@ export function renderClearancePage(
     });
   }
 
+  let errorBanner =
+    header.querySelector<HTMLParagraphElement>(".data-load-error");
+  if (hasLoadError) {
+    if (!errorBanner) {
+      errorBanner = createLoadErrorMessage();
+      header.appendChild(errorBanner);
+    }
+  } else if (errorBanner) {
+    errorBanner.remove();
+  }
+
   let emptyNotice =
     header.querySelector<HTMLParagraphElement>(".no-records-notice");
   if (isDataEmpty) {
@@ -245,11 +256,12 @@ export function renderClearancePage(
     currentSelectedCounty,
     (county) => syncSelection(county),
   );
-  if (isLoading) {
+  mapSection.classList.toggle("hidden", hasLoadError);
+  if (hasLoadError) {
+    mapSection.replaceChildren();
+  } else if (isLoading) {
     svgMap.classList.add("hidden");
     mapSection.append(mapDateRange, createLoadingIndicator(), svgMap);
-  } else if (hasLoadError) {
-    mapSection.append(mapDateRange, createLoadErrorMessage());
   } else {
     mapSection.append(mapDateRange, svgMap);
   }
@@ -271,11 +283,12 @@ export function renderClearancePage(
     currentSelectedCounty,
     (county) => syncSelection(county),
   );
-  if (isLoading) {
+  tableSection.classList.toggle("hidden", hasLoadError);
+  if (hasLoadError) {
+    tableSection.replaceChildren();
+  } else if (isLoading) {
     table.classList.add("hidden");
     tableSection.append(tableDateRange, createLoadingIndicator(), table);
-  } else if (hasLoadError) {
-    tableSection.append(tableDateRange, createLoadErrorMessage());
   } else {
     tableSection.append(tableDateRange, table);
   }

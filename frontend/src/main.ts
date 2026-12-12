@@ -83,7 +83,13 @@ export async function initApp(rootElement: HTMLElement): Promise<void> {
       }
     }
     updateView();
-  } catch {
+  } catch (error) {
+    console.error("Failed to load clearance data", error);
+    if (import.meta.env.DEV) {
+      console.error(
+        "Hint: `npm run dev:api` needs the Flask API running (see backend/README.md); `npm run dev` serves the bundled sample data instead.",
+      );
+    }
     renderApp(rootElement, {
       summaries: [],
       dateRange: currentDateRange,

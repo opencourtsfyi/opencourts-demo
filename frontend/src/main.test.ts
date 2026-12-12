@@ -122,12 +122,20 @@ describe("initApp", () => {
       clearanceDataService,
       "loadGoldCaseloadRecords",
     ).mockRejectedValueOnce(new Error("Network error"));
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
 
     await initApp(root);
 
     expect(root.querySelector(".loading-spinner")).toBeNull();
+    expect(root.querySelectorAll(".error-banner")).toHaveLength(1);
     expect(root.querySelector(".error-banner")?.textContent).toBe(
       t("errorLoadingData"),
+    );
+    expect(consoleError).toHaveBeenCalledWith(
+      "Failed to load clearance data",
+      expect.objectContaining({ message: "Network error" }),
     );
   });
 });

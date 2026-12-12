@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "vite",
+    "dev:api": "vite --mode api",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "test": "vitest run --coverage",

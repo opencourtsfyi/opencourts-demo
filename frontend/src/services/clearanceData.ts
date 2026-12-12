@@ -169,5 +169,11 @@ export async function loadGoldCaseloadRecords(
   if (!response.ok) {
     throw new Error(`Failed to load Gold JSON (${response.status})`);
   }
-  return (await response.json()) as GoldCaseloadRecord[];
+  try {
+    return (await response.json()) as GoldCaseloadRecord[];
+  } catch (error) {
+    throw new Error(`Gold response from ${url} was not valid JSON`, {
+      cause: error,
+    });
+  }
 }

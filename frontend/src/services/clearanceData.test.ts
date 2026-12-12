@@ -379,5 +379,22 @@ describe("clearanceData service", () => {
         loadGoldCaseloadRecords("/data/missing.json"),
       ).rejects.toThrow("Failed to load Gold JSON (404)");
     });
+
+    it("throws a descriptive error when the response body is not valid JSON", async () => {
+      const parseError = new SyntaxError("Unexpected token <");
+      vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
+        ok: true,
+        json: async () => {
+          throw parseError;
+        },
+      } as unknown as Response);
+
+      const failure = loadGoldCaseloadRecords("/api/gold/");
+
+      await expect(failure).rejects.toThrow(
+        "Gold response from /api/gold/ was not valid JSON",
+      );
+      await expect(failure).rejects.toMatchObject({ cause: parseError });
+    });
   });
 });

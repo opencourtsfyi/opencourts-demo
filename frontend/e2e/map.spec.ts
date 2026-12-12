@@ -50,10 +50,13 @@ test.describe("Map View", () => {
     await mockGoldApiFailure(page);
     await page.goto("/");
 
-    await expect(page.locator(".error-banner").first()).toBeVisible();
-    await expect(page.locator(".error-banner").first()).toHaveText(
-      "Unable to load clearance rate data. Check that the API is running.",
+    await expect(page.locator(".error-banner")).toHaveCount(1);
+    await expect(page.locator(".error-banner")).toBeVisible();
+    await expect(page.locator(".error-banner")).toHaveText(
+      "Unable to load clearance rate data. Please try again later.",
     );
+    await expect(page.locator(".map-box")).toBeHidden();
+    await expect(page.locator(".table-section")).toBeHidden();
     await expect(page.locator(".loading-spinner")).toHaveCount(0);
 
     const results = await new AxeBuilder({ page }).analyze();

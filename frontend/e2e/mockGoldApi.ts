@@ -10,18 +10,14 @@ const SAMPLE_GOLD_JSON = path.join(
   "data",
   "caseloads_sample.json",
 );
-const GOLD_API_HOST = "localhost";
-const GOLD_API_PORT = "5000";
-const GOLD_API_PATH = "/api/gold";
+// The app fetches `/api/gold/` (dev:api, preview) or the bundled sample file
+// (standalone dev). Match on pathname only so mocks work for either origin.
+const GOLD_DATA_PATHS = new Set(["/api/gold", "/data/caseloads_sample.json"]);
 const HTTP_STATUS_OK = 200;
 const JSON_CONTENT_TYPE = "application/json";
 
 function isGoldApiRequest(url: URL): boolean {
-  return (
-    url.hostname === GOLD_API_HOST &&
-    url.port === GOLD_API_PORT &&
-    url.pathname.replace(/\/+$/, "") === GOLD_API_PATH
-  );
+  return GOLD_DATA_PATHS.has(url.pathname.replace(/\/+$/, ""));
 }
 
 export async function mockGoldApi(page: Page, body?: unknown): Promise<void> {

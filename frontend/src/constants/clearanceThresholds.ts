@@ -43,7 +43,10 @@ export const TOOLTIP_CONFIG = {
   VIEWPORT_PADDING: 16,
 } as const;
 
-export const DEFAULT_GOLD_API_URL = "http://localhost:5000/api/gold/";
+// Same-origin path. Vite proxies `/api` to the Flask server in dev and preview
+// (see vite.config.ts). Standalone `npm run dev` overrides this through
+// `.env.development` so the frontend works without the backend.
+export const DEFAULT_GOLD_API_URL = "/api/gold/";
 export const FETCH_CREDENTIALS_OMIT = "omit" as const;
 
 export function getGoldApiUrl(): string {
