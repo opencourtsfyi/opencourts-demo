@@ -10,8 +10,34 @@ const topology = scTopologyJson as unknown as ScTopology;
 describe("ClearancePage component", () => {
   let root: HTMLElement;
   const sampleSummaries: CountyClearanceSummary[] = [
-    { county: "Abbeville", added: 100, disposed: 22, clearanceRate: 0.22 },
-    { county: "Aiken", added: 100, disposed: 88, clearanceRate: 0.88 },
+    {
+      county: "Abbeville",
+      monthlySeries: [
+        {
+          year: 2025,
+          month: 7,
+          added: 100,
+          disposed: 22,
+          clearanceRate: 0.22,
+          isReported: true,
+          missingReason: null,
+        },
+      ],
+    },
+    {
+      county: "Aiken",
+      monthlySeries: [
+        {
+          year: 2025,
+          month: 7,
+          added: 100,
+          disposed: 88,
+          clearanceRate: 0.88,
+          isReported: true,
+          missingReason: null,
+        },
+      ],
+    },
   ];
 
   beforeEach(() => {
@@ -31,22 +57,78 @@ describe("ClearancePage component", () => {
     expect(heading?.textContent).toBe(t("pageTitle"));
   });
 
-  it("renders the color legend with swatch indicators", () => {
+  it("renders the color legend with swatch indicators at the bottom of the map", () => {
     renderClearancePage(root, { summaries: sampleSummaries, topology });
 
     const legendItems = Array.from(root.querySelectorAll(".legend-item")).map(
       (el) => el.textContent,
     );
     expect(legendItems).toEqual([
-      t("legendGreen"),
-      t("legendYellow"),
-      t("legendRed"),
-      t("legendNoData"),
+      t("legendTier1"),
+      t("legendTier2"),
+      t("legendTier3"),
+      t("legendTier4"),
+      t("legendInsufficientData"),
     ]);
 
-    expect(root.querySelector(".legend-swatch.status-green")).not.toBeNull();
-    expect(root.querySelector(".legend-swatch.status-yellow")).not.toBeNull();
-    expect(root.querySelector(".legend-swatch.status-red")).not.toBeNull();
+    expect(root.querySelector(".legend-swatch.tier-1")).not.toBeNull();
+    expect(root.querySelector(".legend-swatch.tier-2")).not.toBeNull();
+    expect(root.querySelector(".legend-swatch.tier-3")).not.toBeNull();
+    expect(root.querySelector(".legend-swatch.tier-4")).not.toBeNull();
+    expect(
+      root.querySelector(".legend-swatch.status-insufficient-data"),
+    ).not.toBeNull();
+    expect(root.querySelector(".map-box .clearance-legend")).not.toBeNull();
+  });
+
+  it("hides the data table by default and toggles it with aria-expanded", () => {
+    renderClearancePage(root, { summaries: sampleSummaries, topology });
+
+    const toggleBtn =
+      root.querySelector<HTMLButtonElement>(".table-toggle-btn");
+    const wrapper = root.querySelector<HTMLElement>("#countyTableWrapper");
+    expect(toggleBtn?.getAttribute("aria-expanded")).toBe("false");
+    expect(wrapper?.hidden).toBe(true);
+
+    toggleBtn?.click();
+    expect(toggleBtn?.getAttribute("aria-expanded")).toBe("true");
+    expect(wrapper?.hidden).toBe(false);
+  });
+
+  it("renders lower-page methodology linked via aria-describedby and opens drawer on selection", () => {
+    renderClearancePage(root, {
+      summaries: sampleSummaries,
+      topology,
+      selectedCounty: "Aiken",
+    });
+
+    const svg = root.querySelector("svg.choropleth-svg");
+    const methodology = root.querySelector("#mapMethodology");
+    expect(methodology?.textContent).toBe(t("methodologyText"));
+    expect(svg?.getAttribute("aria-describedby")).toContain("mapMethodology");
+
+    const drawer = root.querySelector(".trendline-drawer");
+    expect(drawer).not.toBeNull();
+    expect(drawer?.textContent).toContain("Aiken");
+
+    const legendList = root.querySelector(".legend-list");
+    expect(legendList?.getAttribute("role")).toBe("list");
+    expect(root.querySelectorAll('.legend-item[role="listitem"]').length).toBe(
+      5,
+    );
+
+    expect(drawer?.querySelector(".drawer-close-btn")).toBeNull();
+
+    renderClearancePage(root, {
+      summaries: sampleSummaries,
+      topology,
+      selectedCounty: null,
+    });
+    const emptyDrawer = root.querySelector(".trendline-drawer");
+    expect(emptyDrawer).not.toBeNull();
+    expect(emptyDrawer?.textContent).toContain(
+      "Select a county from the map to display details here",
+    );
   });
 
   it("renders both the map and table inside the layout container", () => {
@@ -507,6 +589,50 @@ describe("ClearancePage component", () => {
       expect(aikenRow?.getAttribute("aria-selected")).toBe("false");
     });
 
+    it("[A11y] Escape clears selection, restores focus to county, and dismisses hovered tooltip", () => {
+      document.body.appendChild(root);
+      try {
+        renderClearancePage(root, { summaries: sampleSummaries, topology });
+
+        const aikenPath = root.querySelector<SVGPathElement>(
+          'path[data-county="Aiken"]',
+        );
+        const toggleBtn =
+          root.querySelector<HTMLButtonElement>(".table-toggle-btn");
+        expect(aikenPath).not.toBeNull();
+        expect(toggleBtn).not.toBeNull();
+
+        aikenPath?.focus();
+        aikenPath?.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+        );
+        expect(aikenPath?.classList.contains("is-selected")).toBe(true);
+
+        toggleBtn?.focus();
+        expect(document.activeElement).toBe(toggleBtn);
+
+        aikenPath?.dispatchEvent(
+          new MouseEvent("mouseover", {
+            bubbles: true,
+            clientX: 100,
+            clientY: 100,
+          }),
+        );
+        const tooltip = root.querySelector<HTMLElement>(".map-tooltip");
+        expect(tooltip?.getAttribute("aria-hidden")).toBe("false");
+
+        toggleBtn?.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+        );
+
+        expect(aikenPath?.classList.contains("is-selected")).toBe(false);
+        expect(document.activeElement).toBe(aikenPath);
+        expect(tooltip?.getAttribute("aria-hidden")).toBe("true");
+      } finally {
+        root.remove();
+      }
+    });
+
     it("[A11y] mounts the map tooltip inside the main landmark", () => {
       document.body.appendChild(root);
       try {
@@ -515,6 +641,81 @@ describe("ClearancePage component", () => {
         const main = root.querySelector("main");
         expect(main).not.toBeNull();
         expect(main?.querySelector(".map-tooltip")).not.toBeNull();
+      } finally {
+        root.remove();
+      }
+    });
+
+    it("renders a full gap chart in the drawer when clicking a county on the map with no data", () => {
+      renderClearancePage(root, {
+        summaries: sampleSummaries,
+        topology,
+        dateRange: {
+          start: { year: 2025, month: 7 },
+          end: { year: 2025, month: 9 },
+        },
+      });
+
+      const barnwellPath = root.querySelector<SVGPathElement>(
+        'path[data-county="Barnwell"]',
+      );
+      expect(barnwellPath).not.toBeNull();
+
+      barnwellPath?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+
+      const drawer = root.querySelector<HTMLElement>(".trendline-drawer");
+      expect(drawer).not.toBeNull();
+      expect(drawer?.querySelector("h3")?.textContent).toBe(
+        "Barnwell County Trendline",
+      );
+      expect(drawer?.querySelector("svg.trendline-svg")).not.toBeNull();
+      expect(drawer?.querySelectorAll("g.chart-point-missing")).toHaveLength(3);
+      expect(
+        drawer?.querySelectorAll("circle.chart-point-reported"),
+      ).toHaveLength(0);
+      expect(drawer?.textContent).not.toContain(t("drawerNoSeries"));
+    });
+
+    it("[A11y] Escape restores focus to the latest trigger when switching counties from map to table", () => {
+      document.body.appendChild(root);
+      try {
+        renderClearancePage(root, { summaries: sampleSummaries, topology });
+
+        const aikenPath = root.querySelector<SVGPathElement>(
+          'path[data-county="Aiken"]',
+        );
+        const abbevilleRow = Array.from(
+          root.querySelectorAll<HTMLTableRowElement>("tr.county-row"),
+        ).find(
+          (row) =>
+            row.querySelector(".county-name-cell")?.textContent === "Abbeville",
+        );
+        const toggleBtn =
+          root.querySelector<HTMLButtonElement>(".table-toggle-btn");
+
+        expect(aikenPath).not.toBeNull();
+        expect(abbevilleRow).not.toBeNull();
+        expect(toggleBtn).not.toBeNull();
+
+        aikenPath?.focus();
+        aikenPath?.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+        );
+        expect(aikenPath?.classList.contains("is-selected")).toBe(true);
+
+        abbevilleRow?.focus();
+        abbevilleRow?.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+        );
+        expect(abbevilleRow?.classList.contains("is-selected")).toBe(true);
+
+        toggleBtn?.focus();
+        toggleBtn?.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+        );
+
+        expect(abbevilleRow?.classList.contains("is-selected")).toBe(false);
+        expect(document.activeElement).toBe(abbevilleRow);
       } finally {
         root.remove();
       }

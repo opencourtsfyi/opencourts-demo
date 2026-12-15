@@ -1,15 +1,30 @@
 import {
+  COMPLETENESS_CONFIG,
+  CompletenessTier,
+  type CompletenessTierType,
   DATE_SELECTION_CONSTRAINTS,
   getClearanceStatus,
 } from "../constants/clearanceThresholds";
 import { t } from "../i18n";
-import type {
-  CountyClearanceSummary,
-  DateRangeFilter,
+import {
+  computeCountySummaryMetrics,
+  type CountyClearanceSummary,
+  type DateRangeFilter,
 } from "../services/clearanceData";
 import { formatClearanceRate, formatDateRange } from "../utils/formatters";
 
-const TABLE_COL_SPAN = 2;
+const TABLE_COL_SPAN = 4;
+
+function getCompletenessText(completenessTier: CompletenessTierType): string {
+  switch (completenessTier) {
+    case CompletenessTier.COMPLETE:
+      return t("completenessComplete");
+    case CompletenessTier.PARTIAL:
+      return t("completenessPartial");
+    case CompletenessTier.INSUFFICIENT:
+      return t("completenessInsufficient");
+  }
+}
 
 export function renderCountyRateTable(
   summaries: readonly CountyClearanceSummary[],
@@ -43,7 +58,15 @@ export function renderCountyRateTable(
   rateHeader.scope = "col";
   rateHeader.textContent = t("tableHeaderRate");
 
-  headerRow.append(countyHeader, rateHeader);
+  const completenessHeader = document.createElement("th");
+  completenessHeader.scope = "col";
+  completenessHeader.textContent = t("tableHeaderCompleteness");
+
+  const periodsHeader = document.createElement("th");
+  periodsHeader.scope = "col";
+  periodsHeader.textContent = t("tableHeaderReportedPeriods");
+
+  headerRow.append(countyHeader, rateHeader, completenessHeader, periodsHeader);
   thead.appendChild(headerRow);
 
   const tbody = document.createElement("tbody");
@@ -61,7 +84,11 @@ export function renderCountyRateTable(
   } else {
     for (const item of summaries) {
       const row = document.createElement("tr");
-      const statusClass = getClearanceStatus(item.clearanceRate);
+      const metrics = computeCountySummaryMetrics(item);
+      const statusClass = getClearanceStatus(
+        metrics.clearanceRate,
+        metrics.isSufficientData,
+      );
       const isSelected = Boolean(
         selectedCounty &&
         item.county.toLowerCase() === selectedCounty.toLowerCase(),
@@ -111,9 +138,28 @@ export function renderCountyRateTable(
 
       const rateCell = document.createElement("td");
       rateCell.className = `county-rate-cell ${statusClass}`;
-      rateCell.textContent = formatClearanceRate(item.clearanceRate);
+      rateCell.textContent = metrics.isSufficientData
+        ? formatClearanceRate(metrics.clearanceRate)
+        : t("insufficientDataLabel");
 
-      row.append(countyCell, rateCell);
+      const completenessCell = document.createElement("td");
+      completenessCell.className = "county-completeness-cell";
+      completenessCell.textContent = getCompletenessText(
+        metrics.completenessTier,
+      );
+
+      const periodsCell = document.createElement("td");
+      periodsCell.className = "county-periods-cell";
+      if (metrics.totalPeriods > DATE_SELECTION_CONSTRAINTS.EMPTY_COUNT) {
+        const pct = Math.round(
+          metrics.completenessRatio * COMPLETENESS_CONFIG.PERCENT_MULTIPLIER,
+        );
+        periodsCell.textContent = `${metrics.reportedPeriods}/${metrics.totalPeriods} (${pct}%)`;
+      } else {
+        periodsCell.textContent = t("noDataLabel");
+      }
+
+      row.append(countyCell, rateCell, completenessCell, periodsCell);
       tbody.appendChild(row);
     }
   }
