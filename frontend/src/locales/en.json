@@ -21,7 +21,7 @@
   "tableHeaderReportedPeriods": "Reported Periods",
   "noDataLabel": "N/A",
   "loadingData": "Loading clearance rate data...",
-  "errorLoadingData": "Unable to load clearance rate data.",
+  "errorLoadingData": "Unable to load clearance rate data. Please try again later.",
   "startDateLabel": "Start Date",
   "endDateLabel": "End Date",
   "noRecordsFound": "No records found",

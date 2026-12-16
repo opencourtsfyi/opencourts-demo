@@ -5,6 +5,19 @@ Backend service web api
 
 ## Tech Stack
 - **Languages:** Python
+- **Framework:** Flask
+- **Testing:** pytest, ruff, ty
+
+## Commands
+- **Install (dev):** `uv sync --locked` (from `backend/`; Python version comes from `.python-version`)
+- **Run:** `uv run python src/app.py` (bundled sample data)
+- **Run against live ETL output:** `uv run python src/app.py --etl` (reads `etl/data/cases_gold/caseloads_normalized.csv`)
+- **Test:** `uv run pytest`
+- **Coverage:** `uv run coverage run -m pytest` then `uv run coverage report -m`
+- **Lint:** `uv run ruff check src tests`
+- **Typecheck:** `uv run ty check`
+
+Lint and typecheck must exit non-zero on findings. The backend must stay runnable on its own: do not read from `frontend/` or `etl/` by default.
 
 ## Boundaries
 

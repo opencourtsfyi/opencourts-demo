@@ -5,7 +5,8 @@ import {
   type CompletenessTierType,
   DATE_SELECTION_CONSTRAINTS,
   DEFAULT_REPORT_PERIOD,
-  GOLD_DATA_PATH,
+  FETCH_CREDENTIALS_OMIT,
+  GOLD_API_URL,
   getCompletenessTier,
 } from "../constants/clearanceThresholds";
 import { generateMonthYearList, type YearMonth } from "../utils/formatters";
@@ -301,11 +302,17 @@ export function createMissingCountySummary(
 }
 
 export async function loadGoldCaseloadRecords(
-  url: string = GOLD_DATA_PATH,
+  url: string = GOLD_API_URL,
 ): Promise<GoldCaseloadRecord[]> {
-  const response = await fetch(url);
+  const response = await fetch(url, { credentials: FETCH_CREDENTIALS_OMIT });
   if (!response.ok) {
     throw new Error(`Failed to load Gold JSON (${response.status})`);
   }
-  return (await response.json()) as GoldCaseloadRecord[];
+  try {
+    return (await response.json()) as GoldCaseloadRecord[];
+  } catch (error) {
+    throw new Error(`Gold response from ${url} was not valid JSON`, {
+      cause: error,
+    });
+  }
 }

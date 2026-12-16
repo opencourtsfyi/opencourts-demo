@@ -1,7 +1,12 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { mockGoldApi, mockGoldApiFailure } from "./mockGoldApi";
 
 test.describe("Map View", () => {
+  test.beforeEach(async ({ page }) => {
+    await mockGoldApi(page);
+  });
+
   test("loads the map page with bottom legend, hidden-by-default table, and lower-page methodology", async ({
     page,
   }) => {
@@ -64,6 +69,23 @@ test.describe("Map View", () => {
     expect(await faviconResponse.text()).toContain("<svg");
   });
 
+  test("shows an error when the gold API is unreachable", async ({ page }) => {
+    await mockGoldApiFailure(page);
+    await page.goto("/");
+
+    await expect(page.locator(".error-banner")).toHaveCount(1);
+    await expect(page.locator(".error-banner")).toBeVisible();
+    await expect(page.locator(".error-banner")).toHaveText(
+      "Unable to load clearance rate data. Please try again later.",
+    );
+    await expect(page.locator(".map-box")).toBeHidden();
+    await expect(page.locator(".table-section")).toBeHidden();
+    await expect(page.locator(".loading-spinner")).toHaveCount(0);
+
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(results.violations).toEqual([]);
+  });
+
   test("stacks legend items vertically on narrow screens (e.g. mobile viewport)", async ({
     page,
   }) => {
@@ -112,88 +134,82 @@ test.describe("Map View", () => {
     test("opens side drawer on desktop and below-map drawer on mobile with broken line chart", async ({
       page,
     }) => {
-      await page.route("**/data/caseloads_sample.json", async (route) => {
-        await route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: JSON.stringify([
-            // Aiken: 2 of 3 months reported (Partial) with DNR in Aug
-            {
-              file: "t.csv",
-              category: "Estate",
-              year: 2025,
-              month: 7,
-              county: "Aiken",
-              metric: "Added",
-              value: 50,
-            },
-            {
-              file: "t.csv",
-              category: "Estate",
-              year: 2025,
-              month: 7,
-              county: "Aiken",
-              metric: "Disposed",
-              value: 45,
-            },
-            {
-              file: "t.csv",
-              category: "Estate",
-              year: 2025,
-              month: 8,
-              county: "Aiken",
-              metric: "Added",
-              value: "DNR",
-            },
-            {
-              file: "t.csv",
-              category: "Estate",
-              year: 2025,
-              month: 8,
-              county: "Aiken",
-              metric: "Disposed",
-              value: "DNR",
-            },
-            {
-              file: "t.csv",
-              category: "Estate",
-              year: 2025,
-              month: 9,
-              county: "Aiken",
-              metric: "Added",
-              value: 50,
-            },
-            {
-              file: "t.csv",
-              category: "Estate",
-              year: 2025,
-              month: 9,
-              county: "Aiken",
-              metric: "Disposed",
-              value: 55,
-            },
-            // Barnwell: 1 of 3 months reported (<50% -> Insufficient Data)
-            {
-              file: "t.csv",
-              category: "Estate",
-              year: 2025,
-              month: 7,
-              county: "Barnwell",
-              metric: "Added",
-              value: 20,
-            },
-            {
-              file: "t.csv",
-              category: "Estate",
-              year: 2025,
-              month: 7,
-              county: "Barnwell",
-              metric: "Disposed",
-              value: 10,
-            },
-          ]),
-        });
-      });
+      await mockGoldApi(page, [
+        // Aiken: 2 of 3 months reported (Partial) with DNR in Aug
+        {
+          file: "t.csv",
+          category: "Estate",
+          year: 2025,
+          month: 7,
+          county: "Aiken",
+          metric: "Added",
+          value: 50,
+        },
+        {
+          file: "t.csv",
+          category: "Estate",
+          year: 2025,
+          month: 7,
+          county: "Aiken",
+          metric: "Disposed",
+          value: 45,
+        },
+        {
+          file: "t.csv",
+          category: "Estate",
+          year: 2025,
+          month: 8,
+          county: "Aiken",
+          metric: "Added",
+          value: "DNR",
+        },
+        {
+          file: "t.csv",
+          category: "Estate",
+          year: 2025,
+          month: 8,
+          county: "Aiken",
+          metric: "Disposed",
+          value: "DNR",
+        },
+        {
+          file: "t.csv",
+          category: "Estate",
+          year: 2025,
+          month: 9,
+          county: "Aiken",
+          metric: "Added",
+          value: 50,
+        },
+        {
+          file: "t.csv",
+          category: "Estate",
+          year: 2025,
+          month: 9,
+          county: "Aiken",
+          metric: "Disposed",
+          value: 55,
+        },
+        // Barnwell: 1 of 3 months reported (<50% -> Insufficient Data)
+        {
+          file: "t.csv",
+          category: "Estate",
+          year: 2025,
+          month: 7,
+          county: "Barnwell",
+          metric: "Added",
+          value: 20,
+        },
+        {
+          file: "t.csv",
+          category: "Estate",
+          year: 2025,
+          month: 7,
+          county: "Barnwell",
+          metric: "Disposed",
+          value: 10,
+        },
+      ]);
 
       // Desktop viewport: side drawer
       await page.setViewportSize({ width: 1280, height: 800 });
@@ -252,68 +268,62 @@ test.describe("Map View", () => {
     test("displays custom tooltip on hover for drawer chart points without native SVG title and dismisses on Escape", async ({
       page,
     }) => {
-      await page.route("**/data/caseloads_sample.json", async (route) => {
-        await route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: JSON.stringify([
-            {
-              file: "2025-07.csv",
-              category: "Estate",
-              month: 7,
-              year: 2025,
-              county: "Allendale",
-              metric: "Added",
-              value: 10,
-            },
-            {
-              file: "2025-07.csv",
-              category: "Estate",
-              month: 7,
-              year: 2025,
-              county: "Allendale",
-              metric: "Disposed",
-              value: 9,
-            },
-            {
-              file: "2025-08.csv",
-              category: "Estate",
-              month: 8,
-              year: 2025,
-              county: "Allendale",
-              metric: "Added",
-              value: "DNR",
-            },
-            {
-              file: "2025-08.csv",
-              category: "Estate",
-              month: 8,
-              year: 2025,
-              county: "Allendale",
-              metric: "Disposed",
-              value: "DNR",
-            },
-            {
-              file: "2025-09.csv",
-              category: "Estate",
-              month: 9,
-              year: 2025,
-              county: "Allendale",
-              metric: "Added",
-              value: 10,
-            },
-            {
-              file: "2025-09.csv",
-              category: "Estate",
-              month: 9,
-              year: 2025,
-              county: "Allendale",
-              metric: "Disposed",
-              value: 10,
-            },
-          ]),
-        });
-      });
+      await mockGoldApi(page, [
+        {
+          file: "2025-07.csv",
+          category: "Estate",
+          month: 7,
+          year: 2025,
+          county: "Allendale",
+          metric: "Added",
+          value: 10,
+        },
+        {
+          file: "2025-07.csv",
+          category: "Estate",
+          month: 7,
+          year: 2025,
+          county: "Allendale",
+          metric: "Disposed",
+          value: 9,
+        },
+        {
+          file: "2025-08.csv",
+          category: "Estate",
+          month: 8,
+          year: 2025,
+          county: "Allendale",
+          metric: "Added",
+          value: "DNR",
+        },
+        {
+          file: "2025-08.csv",
+          category: "Estate",
+          month: 8,
+          year: 2025,
+          county: "Allendale",
+          metric: "Disposed",
+          value: "DNR",
+        },
+        {
+          file: "2025-09.csv",
+          category: "Estate",
+          month: 9,
+          year: 2025,
+          county: "Allendale",
+          metric: "Added",
+          value: 10,
+        },
+        {
+          file: "2025-09.csv",
+          category: "Estate",
+          month: 9,
+          year: 2025,
+          county: "Allendale",
+          metric: "Disposed",
+          value: 10,
+        },
+      ]);
 
       await page.goto("/");
       const allendalePath = page.locator("svg path[data-county='Allendale']");
@@ -444,23 +454,17 @@ test.describe("Map View", () => {
     test('if the data table does not have data for a given date range, indicate "No records found"', async ({
       page,
     }) => {
-      await page.route("**/data/caseloads_sample.json", async (route) => {
-        await route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: JSON.stringify([
-            {
-              file: "test.csv",
-              category: "NonEstate",
-              month: 7,
-              year: 2025,
-              county: "Aiken",
-              metric: "Added",
-              value: 10,
-            },
-          ]),
-        });
-      });
+      await mockGoldApi(page, [
+        {
+          file: "test.csv",
+          category: "NonEstate",
+          month: 7,
+          year: 2025,
+          county: "Aiken",
+          metric: "Added",
+          value: 10,
+        },
+      ]);
 
       await page.goto("/");
       await page.locator(".table-toggle-btn").click();
@@ -472,13 +476,7 @@ test.describe("Map View", () => {
     test("if there is no data, disable the date selectors and indicate no records found", async ({
       page,
     }) => {
-      await page.route("**/data/caseloads_sample.json", async (route) => {
-        await route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: JSON.stringify([]),
-        });
-      });
+      await mockGoldApi(page, []);
 
       await page.goto("/");
 
@@ -689,13 +687,7 @@ test.describe("Map View", () => {
       expect(tableResults.violations).toEqual([]);
 
       // 4. Empty data
-      await page.route("**/data/caseloads_sample.json", async (route) => {
-        await route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: JSON.stringify([]),
-        });
-      });
+      await mockGoldApi(page, []);
       await page.goto("/");
       await expect(page.locator("body")).toContainText(/no records found/i);
       const emptyResults = await new AxeBuilder({ page }).analyze();

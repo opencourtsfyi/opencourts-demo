@@ -1,0 +1,18 @@
+[project]
+name = "opencourts-backend"
+version = "0.1.0"
+description = "Flask API serving OpenCourts Gold caseload data to the frontend."
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "flask==3.1.2",
+    "flask-cors==6.0.5",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+    "pytest-cov",
+    "ruff==0.17.3",
+    "ty==0.0.95",
+]

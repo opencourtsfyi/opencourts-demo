@@ -25,13 +25,24 @@ cd frontend
 npm install
 ```
 
+### Data source
+
+The app fetches Gold caseload records from `/api/gold/` unless `VITE_GOLD_API_URL` says otherwise. No authentication headers are sent.
+
+- **`npm run dev` (standalone):** `.env.development` points `VITE_GOLD_API_URL` at the bundled `/data/caseloads_sample.json`, so the frontend runs without the backend.
+- **`npm run dev:api`:** uses the default `/api/gold/`. Vite proxies `/api` to the Flask server (default `http://127.0.0.1:5000`; override with the `API_PROXY_TARGET` environment variable). Start the backend first (see [`backend/README.md`](../backend/README.md)).
+- **`npm run preview`:** also proxies `/api` the same way. A production build has no `.env.development`, so it expects `/api/gold/` to be served from the same origin.
+
+If loading fails, the page shows a single error message in place of the map and table, and the cause is logged to the browser console.
+
 ## Available Scripts
 
 Run these scripts from within the `frontend/` directory:
 
 | Command | Description |
 |---|---|
-| `npm run dev` | Start the local Vite development server with HMR. |
+| `npm run dev` | Start the local Vite development server with HMR, using the bundled sample data. |
+| `npm run dev:api` | Start the dev server against the Flask API (proxied through `/api`). |
 | `npm test` | Run all unit and integration tests with Vitest. |
 | `npm run test:unit` | Run unit tests (`src/**/*.test.ts`) with Vitest. |
 | `npm run test:integration` | Run integration tests (`tests/integration/**/*.test.ts`) with Vitest. |

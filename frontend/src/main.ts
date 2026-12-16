@@ -4,7 +4,6 @@ import {
   type ClearancePageOptions,
 } from "./components/ClearancePage";
 import type { ScTopology } from "./components/ChoroplethMap";
-import { t } from "./i18n";
 import {
   aggregateClearanceRates,
   getDataDateBounds,
@@ -27,6 +26,7 @@ export function renderApp(
     availableRange: options?.availableRange,
     disabled: options?.disabled,
     loading: options?.loading,
+    loadError: options?.loadError,
     topology: options?.topology,
     onDateRangeChange: options?.onDateRangeChange,
     selectedCounty: options?.selectedCounty,
@@ -83,11 +83,19 @@ export async function initApp(rootElement: HTMLElement): Promise<void> {
       }
     }
     updateView();
-  } catch {
-    const errorBanner = document.createElement("p");
-    errorBanner.className = "error-banner";
-    errorBanner.textContent = t("errorLoadingData");
-    rootElement.appendChild(errorBanner);
+  } catch (error) {
+    console.error("Failed to load clearance data", error);
+    if (import.meta.env.DEV) {
+      console.error(
+        "Hint: `npm run dev:api` needs the Flask API running (see backend/README.md); `npm run dev` serves the bundled sample data instead.",
+      );
+    }
+    renderApp(rootElement, {
+      summaries: [],
+      dateRange: currentDateRange,
+      loading: false,
+      loadError: true,
+    });
   }
 }
 

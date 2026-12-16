@@ -11,7 +11,8 @@ Frontend application for the project. This is a TypeScript-based single-page app
 
 ## Commands
 - **Install dependencies:** `npm install`
-- **Run dev server:** `npm run dev`
+- **Run dev server:** `npm run dev` (bundled sample data, no backend needed)
+- **Run dev server against the Flask API:** `npm run dev:api` (proxies `/api` to the backend; start it first)
 - **Build for production:** `npm run build`
 - **Preview production build:** `npm run preview`
 - **Run all tests:** `npm test`

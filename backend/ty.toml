@@ -1,0 +1,11 @@
+# ty config for the backend package.
+
+[environment]
+# First-party imports resolve from src/ the same way pytest.ini sets pythonpath.
+root = ["./src"]
+# Match ruff.toml target-version and .python-version.
+python-version = "3.14"
+
+[src]
+# Include tests so call-site type errors surface the same as locally.
+include = ["src", "tests"]

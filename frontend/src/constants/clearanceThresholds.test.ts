@@ -4,6 +4,8 @@ import {
   CLEARANCE_THRESHOLDS,
   COMPLETENESS_CONFIG,
   CompletenessTier,
+  DEFAULT_GOLD_API_URL,
+  GOLD_API_URL,
   getClearanceStatus,
   getCompletenessTier,
   MAP_DIMENSIONS,
@@ -17,6 +19,7 @@ describe("clearanceThresholds", () => {
     expect(COMPLETENESS_CONFIG.MIN_REPORTING_RATIO).toBe(0.5);
     expect(MAP_DIMENSIONS.WIDTH).toBe(800);
     expect(MAP_DIMENSIONS.HEIGHT).toBe(560);
+    expect(GOLD_API_URL).toBe(DEFAULT_GOLD_API_URL);
   });
 
   it("classifies rates into four sequential clearance tiers", () => {

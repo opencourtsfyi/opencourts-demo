@@ -74,7 +74,21 @@ export const CHART_DIMENSIONS = {
   MISSING_MARKER_OFFSET: 12,
 } as const;
 
-export const GOLD_DATA_PATH = "/data/caseloads_sample.json";
+// Same-origin path. Vite proxies `/api` to the Flask server in dev and preview
+// (see vite.config.ts). Standalone `npm run dev` overrides this through
+// `.env.development` so the frontend works without the backend.
+export const DEFAULT_GOLD_API_URL = "/api/gold/";
+export const FETCH_CREDENTIALS_OMIT = "omit" as const;
+
+export function getGoldApiUrl(): string {
+  const envUrl = import.meta.env.VITE_GOLD_API_URL;
+  if (typeof envUrl === "string" && envUrl.trim() !== "") {
+    return envUrl;
+  }
+  return DEFAULT_GOLD_API_URL;
+}
+
+export const GOLD_API_URL = getGoldApiUrl();
 
 export function getClearanceStatus(
   rate: number | null,

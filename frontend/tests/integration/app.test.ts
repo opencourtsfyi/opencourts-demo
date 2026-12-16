@@ -94,12 +94,14 @@ describe("App Integration", () => {
       clearanceDataService,
       "loadGoldCaseloadRecords",
     ).mockRejectedValueOnce(new Error("Network error"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
 
     await initApp(root);
 
     const errorBanner = root.querySelector(".error-banner");
     expect(errorBanner).not.toBeNull();
     expect(errorBanner?.textContent).toBe(t("errorLoadingData"));
+    expect(root.querySelector(".loading-spinner")).toBeNull();
   });
 
   it("reloads map and table when date range selector is changed across multi-year data", async () => {

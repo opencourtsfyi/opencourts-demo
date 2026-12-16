@@ -25,6 +25,7 @@ export interface ClearancePageOptions {
   availableRange?: DateRangeFilter;
   disabled?: boolean;
   loading?: boolean;
+  loadError?: boolean;
   topology?: ScTopology;
   onDateRangeChange?: (newRange: DateRangeFilter) => void;
   selectedCounty?: string | null;
@@ -80,6 +81,32 @@ function createLegend(): HTMLElement {
   return legendContainer;
 }
 
+function createLoadingIndicator(): HTMLElement {
+  const wrapper = document.createElement("div");
+  wrapper.className = "data-loading";
+  wrapper.setAttribute("role", "status");
+  wrapper.setAttribute("aria-live", "polite");
+
+  const spinner = document.createElement("span");
+  spinner.className = "loading-spinner";
+  spinner.setAttribute("aria-hidden", "true");
+
+  const label = document.createElement("span");
+  label.className = "loading-label";
+  label.textContent = t("loadingData");
+
+  wrapper.append(spinner, label);
+  return wrapper;
+}
+
+function createLoadErrorMessage(): HTMLParagraphElement {
+  const errorEl = document.createElement("p");
+  errorEl.className = "data-load-error error-banner";
+  errorEl.setAttribute("role", "alert");
+  errorEl.textContent = t("errorLoadingData");
+  return errorEl;
+}
+
 export function renderClearancePage(
   container: HTMLElement,
   options: ClearancePageOptions,
@@ -95,15 +122,17 @@ export function renderClearancePage(
   } = options;
 
   const isLoading = options.loading ?? false;
+  const hasLoadError = options.loadError ?? false;
   let currentSelectedCounty: string | null = initialSelectedCounty;
   let lastTriggerElement: HTMLElement | SVGElement | null = null;
 
   const isDataEmpty =
     !isLoading &&
+    !hasLoadError &&
     (options.disabled ??
       (summaries.length === DATE_SELECTION_CONSTRAINTS.EMPTY_COUNT &&
         !options.availableRange));
-  const isSelectorDisabled = isLoading || isDataEmpty;
+  const isSelectorDisabled = isLoading || isDataEmpty || hasLoadError;
 
   let main = container.querySelector<HTMLElement>(".clearance-page");
   if (!main) {
@@ -147,6 +176,17 @@ export function renderClearancePage(
       loading: isLoading,
       onDateRangeChange,
     });
+  }
+
+  let errorBanner =
+    header.querySelector<HTMLParagraphElement>(".data-load-error");
+  if (hasLoadError) {
+    if (!errorBanner) {
+      errorBanner = createLoadErrorMessage();
+      header.appendChild(errorBanner);
+    }
+  } else if (errorBanner) {
+    errorBanner.remove();
   }
 
   let emptyNotice =
@@ -252,6 +292,10 @@ export function renderClearancePage(
   }
 
   mapSection.replaceChildren();
+  mapSection.setAttribute("aria-busy", isLoading ? "true" : "false");
+  mapSection.classList.toggle("hidden", hasLoadError);
+  drawerSlot.classList.toggle("hidden", hasLoadError);
+
   const mapHeading = document.createElement("h2");
   mapHeading.id = "mapHeading";
   mapHeading.className = "map-heading";
@@ -273,7 +317,20 @@ export function renderClearancePage(
     "mapHeading",
   );
   const legend = createLegend();
-  mapSection.append(mapHeading, mapDateRange, map, legend);
+  if (!hasLoadError) {
+    if (isLoading) {
+      map.classList.add("hidden");
+      mapSection.append(
+        mapHeading,
+        mapDateRange,
+        createLoadingIndicator(),
+        map,
+        legend,
+      );
+    } else {
+      mapSection.append(mapHeading, mapDateRange, map, legend);
+    }
+  }
 
   updateDrawer(currentSelectedCounty, false);
 
@@ -289,6 +346,8 @@ export function renderClearancePage(
     main.appendChild(tableSection);
   }
   tableSection.replaceChildren();
+  tableSection.setAttribute("aria-busy", isLoading ? "true" : "false");
+  tableSection.classList.toggle("hidden", hasLoadError);
 
   const toggleBtn = document.createElement("button");
   toggleBtn.type = "button";
@@ -320,8 +379,15 @@ export function renderClearancePage(
     currentSelectedCounty,
     (county) => syncSelection(county, true),
   );
-  tableWrapper.appendChild(table);
-  tableSection.append(toggleBtn, tableWrapper);
+  if (!hasLoadError) {
+    if (isLoading) {
+      table.classList.add("hidden");
+      tableWrapper.append(createLoadingIndicator(), table);
+    } else {
+      tableWrapper.appendChild(table);
+    }
+    tableSection.append(toggleBtn, tableWrapper);
+  }
 
   let methodologySection = main.querySelector<HTMLElement>(
     ".methodology-section",
@@ -332,13 +398,16 @@ export function renderClearancePage(
     main.appendChild(methodologySection);
   }
   methodologySection.replaceChildren();
+  methodologySection.classList.toggle("hidden", hasLoadError);
   const methodologyHeading = document.createElement("h2");
   methodologyHeading.textContent = t("methodologyHeading");
   const methodologyText = document.createElement("p");
   methodologyText.id = "mapMethodology";
   methodologyText.className = "methodology-text";
   methodologyText.textContent = t("methodologyText");
-  methodologySection.append(methodologyHeading, methodologyText);
+  if (!hasLoadError) {
+    methodologySection.append(methodologyHeading, methodologyText);
+  }
 
   const handleOutsideClick = (event: MouseEvent) => {
     const target = event.target as Node | null;

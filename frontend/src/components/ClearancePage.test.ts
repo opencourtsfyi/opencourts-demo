@@ -285,6 +285,15 @@ describe("ClearancePage component", () => {
 
     const mapDateRangeDuringLoad = root.querySelector(".map-date-range");
     expect(mapDateRangeDuringLoad?.textContent).toBe(t("loadingData"));
+    expect(root.querySelectorAll(".loading-spinner")).toHaveLength(2);
+    expect(root.querySelector(".map-box .data-loading")).not.toBeNull();
+    expect(root.querySelector(".table-section .data-loading")).not.toBeNull();
+    expect(
+      root.querySelector("svg.choropleth-svg")?.classList.contains("hidden"),
+    ).toBe(true);
+    expect(
+      root.querySelector("table.clearance-table")?.classList.contains("hidden"),
+    ).toBe(true);
 
     renderClearancePage(root, {
       summaries: sampleSummaries,
@@ -299,6 +308,44 @@ describe("ClearancePage component", () => {
     expect(mapDateRangeAfterLoad?.textContent).toMatch(
       /July 2024\s+to\s+June 2025/i,
     );
+    expect(root.querySelector(".loading-spinner")).toBeNull();
+    expect(
+      root.querySelector("svg.choropleth-svg")?.classList.contains("hidden"),
+    ).toBe(false);
+  });
+
+  it("shows a single alert banner in the header and hides the map and table when loadError is true", () => {
+    renderClearancePage(root, {
+      summaries: [],
+      loadError: true,
+    });
+
+    expect(root.querySelector(".loading-spinner")).toBeNull();
+    const banners = root.querySelectorAll(".error-banner");
+    expect(banners).toHaveLength(1);
+    expect(banners[0].textContent).toBe(t("errorLoadingData"));
+    expect(banners[0].getAttribute("role")).toBe("alert");
+    expect(banners[0].closest(".clearance-header")).not.toBeNull();
+    expect(root.querySelector(".map-box")?.classList.contains("hidden")).toBe(
+      true,
+    );
+    expect(
+      root.querySelector(".table-section")?.classList.contains("hidden"),
+    ).toBe(true);
+    expect(root.querySelector(".no-records-notice")).toBeNull();
+  });
+
+  it("removes the error banner and shows the sections again once loadError clears", () => {
+    renderClearancePage(root, { summaries: [], loadError: true });
+    renderClearancePage(root, { summaries: sampleSummaries, topology });
+
+    expect(root.querySelector(".error-banner")).toBeNull();
+    expect(root.querySelector(".map-box")?.classList.contains("hidden")).toBe(
+      false,
+    );
+    expect(
+      root.querySelector(".table-section")?.classList.contains("hidden"),
+    ).toBe(false);
   });
 
   describe("bi-directional map and table selection synchronization", () => {
