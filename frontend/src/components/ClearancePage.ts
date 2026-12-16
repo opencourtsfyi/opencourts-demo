@@ -4,6 +4,7 @@ import {
 } from "../constants/clearanceThresholds";
 import { t } from "../i18n";
 import {
+  createMissingCountySummary,
   getDefaultDateRange,
   type CountyClearanceSummary,
   type DateRangeFilter,
@@ -16,6 +17,7 @@ import {
   updateDateRangeSelector,
   type DateRangeSelectorElement,
 } from "./DateRangeSelector";
+import { renderTimeSeriesDrawer } from "./TimeSeriesDrawer";
 
 export interface ClearancePageOptions {
   summaries: readonly CountyClearanceSummary[];
@@ -46,17 +48,23 @@ function createLegend(): HTMLElement {
 
   const list = document.createElement("ul");
   list.className = "legend-list";
+  list.setAttribute("role", "list");
 
   const items = [
-    { status: ClearanceStatus.GREEN, text: t("legendGreen") },
-    { status: ClearanceStatus.YELLOW, text: t("legendYellow") },
-    { status: ClearanceStatus.RED, text: t("legendRed") },
-    { status: ClearanceStatus.NO_DATA, text: t("legendNoData") },
+    { status: ClearanceStatus.TIER_1, text: t("legendTier1") },
+    { status: ClearanceStatus.TIER_2, text: t("legendTier2") },
+    { status: ClearanceStatus.TIER_3, text: t("legendTier3") },
+    { status: ClearanceStatus.TIER_4, text: t("legendTier4") },
+    {
+      status: ClearanceStatus.INSUFFICIENT_DATA,
+      text: t("legendInsufficientData"),
+    },
   ];
 
   for (const item of items) {
     const li = document.createElement("li");
     li.className = "legend-item";
+    li.setAttribute("role", "listitem");
 
     const swatch = document.createElement("span");
     swatch.className = `legend-swatch ${item.status}`;
@@ -116,6 +124,7 @@ export function renderClearancePage(
   const isLoading = options.loading ?? false;
   const hasLoadError = options.loadError ?? false;
   let currentSelectedCounty: string | null = initialSelectedCounty;
+  let lastTriggerElement: HTMLElement | SVGElement | null = null;
 
   const isDataEmpty =
     !isLoading &&
@@ -133,45 +142,6 @@ export function renderClearancePage(
   }
   const mainElement = main;
 
-  function syncSelection(county: string | null): void {
-    currentSelectedCounty = county;
-
-    const allPaths =
-      mainElement.querySelectorAll<SVGPathElement>("path.county-path");
-    for (const path of allPaths) {
-      const name = path.getAttribute("data-county") ?? "";
-      const isTarget =
-        county !== null && name.toLowerCase() === county.toLowerCase();
-      if (isTarget) {
-        path.classList.add("is-selected");
-        path.setAttribute("aria-pressed", "true");
-      } else {
-        path.classList.remove("is-selected");
-        path.setAttribute("aria-pressed", "false");
-      }
-    }
-
-    const allRows =
-      mainElement.querySelectorAll<HTMLTableRowElement>("tr.county-row");
-    for (const row of allRows) {
-      const name =
-        row.getAttribute("data-county") ??
-        row.querySelector(".county-name-cell")?.textContent ??
-        "";
-      const isTarget =
-        county !== null && name.toLowerCase() === county.toLowerCase();
-      if (isTarget) {
-        row.classList.add("is-selected");
-        row.setAttribute("aria-selected", "true");
-      } else {
-        row.classList.remove("is-selected");
-        row.setAttribute("aria-selected", "false");
-      }
-    }
-
-    onSelectCounty?.(county);
-  }
-
   let header = main.querySelector<HTMLElement>(".clearance-header");
   if (!header) {
     header = document.createElement("header");
@@ -184,10 +154,6 @@ export function renderClearancePage(
     heading = document.createElement("h1");
     heading.textContent = t("pageTitle");
     header.appendChild(heading);
-  }
-
-  if (!header.querySelector(".clearance-legend")) {
-    header.appendChild(createLegend());
   }
 
   let selectorContainer = header.querySelector<DateRangeSelectorElement>(
@@ -236,61 +202,211 @@ export function renderClearancePage(
     emptyNotice.remove();
   }
 
-  let mapSection = main.querySelector<HTMLElement>(".map-box");
+  let workspace = main.querySelector<HTMLElement>(".workspace-layout");
+  if (!workspace) {
+    workspace = document.createElement("div");
+    workspace.className = "workspace-layout";
+    main.appendChild(workspace);
+  }
+
+  let mapSection = workspace.querySelector<HTMLElement>(".map-box");
   if (!mapSection) {
     mapSection = document.createElement("section");
     mapSection.className = "map-box";
-    main.appendChild(mapSection);
+    workspace.appendChild(mapSection);
   }
+
+  let drawerSlot = workspace.querySelector<HTMLElement>(".drawer-slot");
+  if (!drawerSlot) {
+    drawerSlot = document.createElement("div");
+    drawerSlot.className = "drawer-slot";
+    workspace.appendChild(drawerSlot);
+  }
+
+  function updateDrawer(county: string | null, manageFocus = false): void {
+    if (!drawerSlot || !workspace) return;
+    drawerSlot.replaceChildren();
+
+    const summary = county
+      ? (summaries.find(
+          (s) => s.county.toLowerCase() === county.toLowerCase(),
+        ) ?? createMissingCountySummary(county, dateRange))
+      : null;
+
+    const drawerEl = renderTimeSeriesDrawer(summary);
+    drawerSlot.appendChild(drawerEl);
+
+    if (!county && manageFocus && lastTriggerElement) {
+      lastTriggerElement.focus();
+      lastTriggerElement = null;
+    }
+  }
+
+  function syncSelection(county: string | null, manageFocus = false): void {
+    if (county !== null && container.ownerDocument?.activeElement) {
+      const active = container.ownerDocument.activeElement;
+      if (
+        (active instanceof HTMLElement || active instanceof SVGElement) &&
+        !drawerSlot?.contains(active)
+      ) {
+        lastTriggerElement = active;
+      }
+    }
+    currentSelectedCounty = county;
+
+    const allPaths =
+      mainElement.querySelectorAll<SVGPathElement>("path.county-path");
+    for (const path of allPaths) {
+      const name = path.getAttribute("data-county") ?? "";
+      const isTarget =
+        county !== null && name.toLowerCase() === county.toLowerCase();
+      if (isTarget) {
+        path.classList.add("is-selected");
+        path.setAttribute("aria-pressed", "true");
+      } else {
+        path.classList.remove("is-selected");
+        path.setAttribute("aria-pressed", "false");
+      }
+    }
+
+    const allRows =
+      mainElement.querySelectorAll<HTMLTableRowElement>("tr.county-row");
+    for (const row of allRows) {
+      const name =
+        row.getAttribute("data-county") ??
+        row.querySelector(".county-name-cell")?.textContent ??
+        "";
+      const isTarget =
+        county !== null && name.toLowerCase() === county.toLowerCase();
+      if (isTarget) {
+        row.classList.add("is-selected");
+        row.setAttribute("aria-selected", "true");
+      } else {
+        row.classList.remove("is-selected");
+        row.setAttribute("aria-selected", "false");
+      }
+    }
+
+    updateDrawer(county, manageFocus);
+    onSelectCounty?.(county);
+  }
+
   mapSection.replaceChildren();
   mapSection.setAttribute("aria-busy", isLoading ? "true" : "false");
+  mapSection.classList.toggle("hidden", hasLoadError);
+  drawerSlot.classList.toggle("hidden", hasLoadError);
+
+  const mapHeading = document.createElement("h2");
+  mapHeading.id = "mapHeading";
+  mapHeading.className = "map-heading";
+  mapHeading.textContent = t("mapHeading");
+
   const mapDateRange = document.createElement("p");
   mapDateRange.className = "map-date-range";
   mapDateRange.textContent = isLoading
     ? t("loadingData")
     : formatDateRange(dateRange.start, dateRange.end);
-  const svgMap = renderChoroplethMap(
+
+  const map = renderChoroplethMap(
     summaries,
     topology,
     dateRange,
     currentSelectedCounty,
-    (county) => syncSelection(county),
+    (county) => syncSelection(county, true),
+    "mapMethodology",
+    "mapHeading",
   );
-  mapSection.classList.toggle("hidden", hasLoadError);
-  if (hasLoadError) {
-    mapSection.replaceChildren();
-  } else if (isLoading) {
-    svgMap.classList.add("hidden");
-    mapSection.append(mapDateRange, createLoadingIndicator(), svgMap);
-  } else {
-    mapSection.append(mapDateRange, svgMap);
+  const legend = createLegend();
+  if (!hasLoadError) {
+    if (isLoading) {
+      map.classList.add("hidden");
+      mapSection.append(
+        mapHeading,
+        mapDateRange,
+        createLoadingIndicator(),
+        map,
+        legend,
+      );
+    } else {
+      mapSection.append(mapHeading, mapDateRange, map, legend);
+    }
   }
 
-  const tableSection =
-    main.querySelector<HTMLElement>(".table-section") ??
-    document.createElement("section");
-  tableSection.className = "table-section";
-  if (!main.contains(tableSection)) {
+  updateDrawer(currentSelectedCounty, false);
+
+  let tableSection = main.querySelector<HTMLElement>(".table-section");
+  const wasTableExpanded =
+    tableSection
+      ?.querySelector<HTMLButtonElement>(".table-toggle-btn")
+      ?.getAttribute("aria-expanded") === "true";
+
+  if (!tableSection) {
+    tableSection = document.createElement("section");
+    tableSection.className = "table-section";
     main.appendChild(tableSection);
   }
   tableSection.replaceChildren();
   tableSection.setAttribute("aria-busy", isLoading ? "true" : "false");
-  const tableDateRange = document.createElement("p");
+  tableSection.classList.toggle("hidden", hasLoadError);
+
+  const toggleBtn = document.createElement("button");
+  toggleBtn.type = "button";
+  toggleBtn.className = "table-toggle-btn";
+  toggleBtn.setAttribute("aria-controls", "countyTableWrapper");
+  toggleBtn.setAttribute("aria-expanded", wasTableExpanded ? "true" : "false");
+  toggleBtn.textContent = wasTableExpanded
+    ? t("tableToggleHide")
+    : t("tableToggleShow");
+
+  const tableWrapper = document.createElement("div");
+  tableWrapper.id = "countyTableWrapper";
+  tableWrapper.className = "table-wrapper";
+  tableWrapper.hidden = !wasTableExpanded;
+
+  toggleBtn.addEventListener("click", () => {
+    const nextExpanded = toggleBtn.getAttribute("aria-expanded") !== "true";
+    toggleBtn.setAttribute("aria-expanded", nextExpanded ? "true" : "false");
+    toggleBtn.textContent = nextExpanded
+      ? t("tableToggleHide")
+      : t("tableToggleShow");
+    tableWrapper.hidden = !nextExpanded;
+  });
+
   const table = renderCountyRateTable(
     summaries,
     dateRange,
     isLoading,
     currentSelectedCounty,
-    (county) => syncSelection(county),
+    (county) => syncSelection(county, true),
   );
-  tableSection.classList.toggle("hidden", hasLoadError);
-  if (hasLoadError) {
-    tableSection.replaceChildren();
-  } else if (isLoading) {
-    table.classList.add("hidden");
-    tableSection.append(tableDateRange, createLoadingIndicator(), table);
-  } else {
-    tableSection.append(tableDateRange, table);
+  if (!hasLoadError) {
+    if (isLoading) {
+      table.classList.add("hidden");
+      tableWrapper.append(createLoadingIndicator(), table);
+    } else {
+      tableWrapper.appendChild(table);
+    }
+    tableSection.append(toggleBtn, tableWrapper);
+  }
+
+  let methodologySection = main.querySelector<HTMLElement>(
+    ".methodology-section",
+  );
+  if (!methodologySection) {
+    methodologySection = document.createElement("section");
+    methodologySection.className = "methodology-section";
+    main.appendChild(methodologySection);
+  }
+  methodologySection.replaceChildren();
+  methodologySection.classList.toggle("hidden", hasLoadError);
+  const methodologyHeading = document.createElement("h2");
+  methodologyHeading.textContent = t("methodologyHeading");
+  const methodologyText = document.createElement("p");
+  methodologyText.id = "mapMethodology";
+  methodologyText.className = "methodology-text";
+  methodologyText.textContent = t("methodologyText");
+  if (!hasLoadError) {
+    methodologySection.append(methodologyHeading, methodologyText);
   }
 
   const handleOutsideClick = (event: MouseEvent) => {
@@ -298,14 +414,25 @@ export function renderClearancePage(
     if (!target) return;
     const isInsideMap = mapSection.contains(target);
     const isInsideTable = tableSection.contains(target);
-    if (!isInsideMap && !isInsideTable && currentSelectedCounty !== null) {
-      syncSelection(null);
+    const isInsideDrawer = drawerSlot.contains(target);
+    if (
+      !isInsideMap &&
+      !isInsideTable &&
+      !isInsideDrawer &&
+      currentSelectedCounty !== null
+    ) {
+      syncSelection(null, false);
     }
   };
 
   const handleKeyDown = (event: KeyboardEvent) => {
-    if (event.key === "Escape" && currentSelectedCounty !== null) {
-      syncSelection(null);
+    if (event.key === "Escape") {
+      if (currentSelectedCounty !== null) {
+        syncSelection(null, true);
+      }
+      // Dismiss tooltip last: restoring focus to the county path can trigger
+      // the map's focus handler, which would otherwise show the tooltip again.
+      map.dismissTooltip();
     }
   };
 

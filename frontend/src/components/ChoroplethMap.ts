@@ -4,12 +4,15 @@ import { feature } from "topojson-client";
 import type { GeometryCollection, Topology } from "topojson-specification";
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 import {
+  COMPLETENESS_CONFIG,
   getClearanceStatus,
   MAP_DIMENSIONS,
 } from "../constants/clearanceThresholds";
-import type {
-  CountyClearanceSummary,
-  DateRangeFilter,
+import {
+  computeCountySummaryMetrics,
+  type CountyClearanceSummary,
+  type CountySummaryMetrics,
+  type DateRangeFilter,
 } from "../services/clearanceData";
 import { formatClearanceRate, formatDateRange } from "../utils/formatters";
 import { t } from "../i18n";
@@ -24,6 +27,49 @@ export type ScTopology = Topology<{
 }>;
 
 const SVG_NS = "http://www.w3.org/2000/svg";
+const PATTERN_SIZE = 8;
+
+function formatCompletenessText(metrics: CountySummaryMetrics): string {
+  const percent = Math.round(
+    metrics.completenessRatio * COMPLETENESS_CONFIG.PERCENT_MULTIPLIER,
+  );
+  return t("completenessSummary")
+    .replace("{reported}", String(metrics.reportedPeriods))
+    .replace("{total}", String(metrics.totalPeriods))
+    .replace("{percent}", String(percent));
+}
+
+function getCountyRateText(summary?: CountyClearanceSummary): string {
+  if (!summary) {
+    return t("insufficientDataLabel");
+  }
+  const metrics = computeCountySummaryMetrics(summary);
+  return metrics.isSufficientData
+    ? formatClearanceRate(metrics.clearanceRate)
+    : t("insufficientDataLabel");
+}
+
+function buildTooltipLabel(
+  countyName: string,
+  summary?: CountyClearanceSummary,
+): string {
+  return `${countyName}: ${getCountyRateText(summary)}`;
+}
+
+function buildRegionLabel(
+  countyName: string,
+  summary?: CountyClearanceSummary,
+): string {
+  if (!summary) {
+    return `${countyName}: ${t("insufficientDataLabel")}`;
+  }
+  const metrics = computeCountySummaryMetrics(summary);
+  return `${countyName}: ${getCountyRateText(summary)} (${formatCompletenessText(metrics)})`;
+}
+
+export interface ChoroplethMapElement extends SVGSVGElement {
+  dismissTooltip: () => void;
+}
 
 export function renderChoroplethMap(
   summaries: readonly CountyClearanceSummary[],
@@ -31,10 +77,12 @@ export function renderChoroplethMap(
   dateRange?: DateRangeFilter,
   selectedCounty?: string | null,
   onSelectCounty?: (county: string | null) => void,
-): SVGSVGElement {
-  const rateByCounty = new Map<string, number | null>();
+  describedById?: string,
+  labelledById?: string,
+): ChoroplethMapElement {
+  const summaryByCounty = new Map<string, CountyClearanceSummary>();
   for (const item of summaries) {
-    rateByCounty.set(item.county.toLowerCase(), item.clearanceRate);
+    summaryByCounty.set(item.county.toLowerCase(), item);
   }
 
   const titleText = dateRange
@@ -44,12 +92,28 @@ export function renderChoroplethMap(
     ? `${t("mapDesc")} (${formatDateRange(dateRange.start, dateRange.end)})`
     : t("mapDesc");
 
-  const svgElement = document.createElementNS(SVG_NS, "svg");
+  const svgElement = document.createElementNS(
+    SVG_NS,
+    "svg",
+  ) as ChoroplethMapElement;
+  svgElement.dismissTooltip = () => {};
+  const ariaLabelledBy = labelledById
+    ? `${labelledById} mapTitle`
+    : "mapTitle mapDesc";
   const svg = select(svgElement)
     .attr("class", "choropleth-svg")
     .attr("viewBox", `0 0 ${MAP_DIMENSIONS.WIDTH} ${MAP_DIMENSIONS.HEIGHT}`)
     .attr("role", "group")
-    .attr("aria-labelledby", "mapTitle mapDesc");
+    .attr("aria-labelledby", ariaLabelledBy)
+    .on("mousedown", (event: MouseEvent) => {
+      if (event.detail > 1) {
+        event.preventDefault();
+      }
+    });
+
+  if (describedById) {
+    svg.attr("aria-describedby", `mapDesc ${describedById}`);
+  }
 
   svg
     .append("desc")
@@ -58,67 +122,31 @@ export function renderChoroplethMap(
     .text(descText);
 
   const defs = svg.append("defs");
-  // Place <title> inside <defs> so Chrome does not show a native hover tooltip
-  // over our custom MapTooltip while aria-labelledby still resolves #mapTitle.
   defs.append("title").attr("id", "mapTitle").text(titleText);
 
-  const yellowPattern = defs
+  const insufficientPattern = defs
     .append("pattern")
-    .attr("id", "pattern-status-yellow")
-    .attr("width", 8)
-    .attr("height", 8)
+    .attr("id", "pattern-insufficient-data")
+    .attr("width", PATTERN_SIZE)
+    .attr("height", PATTERN_SIZE)
     .attr("patternUnits", "userSpaceOnUse")
     .attr("patternTransform", "rotate(45)");
-  yellowPattern
+  insufficientPattern
     .append("rect")
-    .attr("width", 8)
-    .attr("height", 8)
-    .attr("fill", "var(--color-yellow)");
-  yellowPattern
+    .attr("width", PATTERN_SIZE)
+    .attr("height", PATTERN_SIZE)
+    .attr("fill", "var(--color-insufficient-bg)");
+  insufficientPattern
     .append("line")
     .attr("x1", 0)
     .attr("y1", 0)
     .attr("x2", 0)
-    .attr("y2", 8)
-    .attr("stroke", "rgba(0, 0, 0, 0.22)")
-    .attr("stroke-width", 2);
-
-  const redPattern = defs
-    .append("pattern")
-    .attr("id", "pattern-status-red")
-    .attr("width", 8)
-    .attr("height", 8)
-    .attr("patternUnits", "userSpaceOnUse");
-  redPattern
-    .append("rect")
-    .attr("width", 8)
-    .attr("height", 8)
-    .attr("fill", "var(--color-red)");
-  redPattern
-    .append("path")
-    .attr("d", "M0 0 L8 8 M8 0 L0 8")
-    .attr("stroke", "rgba(255, 255, 255, 0.28)")
-    .attr("stroke-width", 1.5);
-
-  const noDataPattern = defs
-    .append("pattern")
-    .attr("id", "pattern-status-no-data")
-    .attr("width", 8)
-    .attr("height", 8)
-    .attr("patternUnits", "userSpaceOnUse");
-  noDataPattern
-    .append("rect")
-    .attr("width", 8)
-    .attr("height", 8)
-    .attr("fill", "var(--color-no-data)");
-  noDataPattern
-    .append("circle")
-    .attr("cx", 4)
-    .attr("cy", 4)
-    .attr("r", 1.5)
-    .attr("fill", "rgba(255, 255, 255, 0.45)");
+    .attr("y2", PATTERN_SIZE)
+    .attr("stroke", "var(--color-insufficient-stripe)")
+    .attr("stroke-width", 2.5);
 
   const countyGroup = svg.append("g").attr("class", "counties-layer");
+
   if (!topology) {
     return svgElement;
   }
@@ -133,8 +161,12 @@ export function renderChoroplethMap(
     geojson,
   );
   const pathGenerator = geoPath(projection);
-
   const tooltip = new MapTooltip();
+  let hoveredPath: SVGPathElement | null = null;
+  let isPointerDown = false;
+  svgElement.dismissTooltip = () => {
+    tooltip.hide();
+  };
 
   countyGroup
     .selectAll<SVGPathElement, Feature<Geometry, CountyProperties>>(
@@ -144,8 +176,12 @@ export function renderChoroplethMap(
     .join("path")
     .attr("class", (d) => {
       const countyName = d.properties?.name ?? "";
-      const rate = rateByCounty.get(countyName.toLowerCase()) ?? null;
-      const statusClass = getClearanceStatus(rate);
+      const summary = summaryByCounty.get(countyName.toLowerCase());
+      const metrics = summary ? computeCountySummaryMetrics(summary) : null;
+      const statusClass = getClearanceStatus(
+        metrics?.clearanceRate ?? null,
+        metrics?.isSufficientData ?? false,
+      );
       const isSelected = Boolean(
         selectedCounty &&
         countyName.toLowerCase() === selectedCounty.toLowerCase(),
@@ -157,8 +193,8 @@ export function renderChoroplethMap(
     .attr("role", "button")
     .attr("aria-label", (d) => {
       const countyName = d.properties?.name ?? "";
-      const rate = rateByCounty.get(countyName.toLowerCase()) ?? null;
-      return `${countyName}: ${formatClearanceRate(rate)}`;
+      const summary = summaryByCounty.get(countyName.toLowerCase());
+      return buildRegionLabel(countyName, summary);
     })
     .attr("aria-pressed", (d) => {
       const countyName = d.properties?.name ?? "";
@@ -169,10 +205,17 @@ export function renderChoroplethMap(
       return isSelected ? "true" : "false";
     })
     .attr("d", (d) => pathGenerator(d) ?? "")
+    .on("mousedown", () => {
+      isPointerDown = true;
+    })
+    .on("mouseup", () => {
+      isPointerDown = false;
+    })
     .on("mouseover", (event: MouseEvent, d) => {
+      hoveredPath = event.currentTarget as SVGPathElement;
       const countyName = d.properties?.name ?? "";
-      const rate = rateByCounty.get(countyName.toLowerCase()) ?? null;
-      tooltip.show(`${countyName}: ${formatClearanceRate(rate)}`, {
+      const summary = summaryByCounty.get(countyName.toLowerCase());
+      tooltip.show(buildTooltipLabel(countyName, summary), {
         clientX: event.clientX,
         clientY: event.clientY,
       });
@@ -184,18 +227,23 @@ export function renderChoroplethMap(
       });
     })
     .on("mouseout", () => {
+      hoveredPath = null;
+      isPointerDown = false;
       tooltip.hide();
     })
     .on("focus", (event: FocusEvent, d) => {
-      const countyName = d.properties?.name ?? "";
-      const rate = rateByCounty.get(countyName.toLowerCase()) ?? null;
       const pathEl = event.currentTarget as SVGPathElement;
-      tooltip.showForElement(
-        `${countyName}: ${formatClearanceRate(rate)}`,
-        pathEl,
-      );
+      if (isPointerDown || hoveredPath === pathEl) {
+        return;
+      }
+      const countyName = d.properties?.name ?? "";
+      const summary = summaryByCounty.get(countyName.toLowerCase());
+      tooltip.showForElement(buildTooltipLabel(countyName, summary), pathEl);
     })
     .on("blur", () => {
+      if (isPointerDown || hoveredPath !== null) {
+        return;
+      }
       tooltip.hide();
     })
     .on("click", (event, d) => {
@@ -214,14 +262,6 @@ export function renderChoroplethMap(
     .on("keydown", (event: KeyboardEvent, d) => {
       if (event.key === "Escape") {
         tooltip.hide();
-        onSelectCounty?.(null);
-        const pathEl = event.currentTarget as SVGPathElement;
-        pathEl.dispatchEvent(
-          new CustomEvent("countySelected", {
-            bubbles: true,
-            detail: { county: null },
-          }),
-        );
         return;
       }
       if (event.key === "Enter" || event.key === " ") {
