@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Final
 
-from downloader import download_pdfs
+from downloader import YEAR_RANGE_REGEX, build_urls, download_pdfs
 from i18n import t
 from logging_config import setup_logging
 from normalize import SilverToGoldNormalizer
@@ -44,6 +44,7 @@ class PipelineConfig:
     overwrite_existing: bool = DEFAULT_OVERWRITE_EXISTING
     start_year: int | None = None
     end_year: int | None = None
+    fiscal_years: frozenset[int] | None = None
 
     DIR_NAME_DATA: Final[str] = "data"
     DIR_NAME_BRONZE: Final[str] = "pdfs_bronze"
@@ -80,6 +81,12 @@ class PipelineConfig:
             overwrite_existing=overwrite_existing,
             start_year=start_year,
             end_year=end_year,
+            # Read back from the download URLs so every stage shares the downloader's defaults and bounds.
+            fiscal_years=frozenset(
+                int(fiscal_year)
+                for url in build_urls(start_year, end_year)
+                for _, fiscal_year in YEAR_RANGE_REGEX.findall(url)
+            ),
         )
 
 
@@ -166,6 +173,7 @@ class SilverExtractionStage(PipelineStage):
                 context.config.silver_dir,
                 context.config.provenance_dir,
                 overwrite_existing=context.config.overwrite_existing,
+                fiscal_years=context.config.fiscal_years,
             ).extract_all()
 
 class GoldNormalizationStage(PipelineStage):
@@ -190,7 +198,12 @@ class GoldNormalizationStage(PipelineStage):
             self._normalize_fn(context.config.silver_dir, context.config.gold_dir, context.config.provenance_dir)
         else:
             normalizer = SilverToGoldNormalizer()
-            normalizer.normalize(context.config.silver_dir, context.config.gold_dir, context.config.provenance_dir)
+            normalizer.normalize(
+                context.config.silver_dir,
+                context.config.gold_dir,
+                context.config.provenance_dir,
+                fiscal_years=context.config.fiscal_years,
+            )
 
 class GoldValidationStage(PipelineStage):
     """Validates Gold CSV outputs and writes any validation issues to an error report."""

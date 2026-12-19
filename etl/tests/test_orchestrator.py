@@ -173,13 +173,20 @@ class TestRunPipeline:
         with patch("orchestrator.BronzeToSilverExtractor") as extractor_cls:
             run_pipeline(overwrite_existing=overwrite)
         extractor_cls.assert_called_once_with(
-            EXPECTED_BRONZE, EXPECTED_SILVER, EXPECTED_PROVENANCE, overwrite_existing=overwrite
+            EXPECTED_BRONZE,
+            EXPECTED_SILVER,
+            EXPECTED_PROVENANCE,
+            overwrite_existing=overwrite,
+            fiscal_years=orchestrator.PipelineConfig.from_base_dir(EXPECTED_BASE_DIR).fiscal_years,
         )
 
     def test_normalize_receives_paths(self, stages):
         run_pipeline()
         stages["SilverToGoldNormalizer.normalize"].assert_called_once_with(
-            EXPECTED_SILVER, EXPECTED_GOLD, EXPECTED_PROVENANCE
+            EXPECTED_SILVER,
+            EXPECTED_GOLD,
+            EXPECTED_PROVENANCE,
+            fiscal_years=orchestrator.PipelineConfig.from_base_dir(EXPECTED_BASE_DIR).fiscal_years,
         )
 
     def test_validate_receives_gold_csv(self, stages):
