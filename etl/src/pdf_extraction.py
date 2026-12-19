@@ -9,12 +9,14 @@ the one Bronze PDF it was derived from.
 
 import json
 import logging
+from collections.abc import Collection
 from pathlib import Path
 from typing import Any, Final
 
 import pdfplumber
 import pandas as pd
 
+from fiscal_year_filter import filter_by_fiscal_year
 from provenance import compute_file_hash, log_provenance
 from i18n import t
 
@@ -88,12 +90,14 @@ class BronzeToSilverExtractor:
         provenance_dir: Path | str = DEFAULT_PROVENANCE_DIR,
         table_extractor: TableExtractor | None = None,
         overwrite_existing: bool = False,
+        fiscal_years: Collection[int] | None = None,
     ) -> None:
         self.input_dir = Path(input_dir)
         self.output_dir = Path(output_dir)
         self.provenance_dir = Path(provenance_dir)
         self.table_extractor = table_extractor or TableExtractor()
         self.overwrite_existing = overwrite_existing
+        self.fiscal_years = fiscal_years
 
     def find_pdf_files(self) -> list[Path]:
         """Finds all PDF files in input_dir using case-insensitive globbing, sorted deterministically."""
@@ -154,13 +158,14 @@ class BronzeToSilverExtractor:
         A PDF is skipped when its Silver CSV exists and its SHA-256 matches the hash
         recorded after its last successful extraction (unless overwrite_existing is set).
         Returns the Silver CSV path for every PDF, whether extracted or skipped.
+        When fiscal_years is set, PDFs outside those years are ignored and not returned.
         """
 
         self.output_dir.mkdir(parents=True, exist_ok=True)
         manifest = self._load_manifest()
 
         output_files: list[Path] = []
-        for file_path in self.find_pdf_files():
+        for file_path in filter_by_fiscal_year(self.find_pdf_files(), self.fiscal_years):
             current_hash = compute_file_hash(file_path)
             expected_output = self.output_dir / f"{file_path.stem}{self.CSV_FILE_EXTENSION}"
             if (

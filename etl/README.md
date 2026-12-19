@@ -75,7 +75,9 @@ This downloads any source reports not already present, extracts and
 normalizes all available data, and validates the resulting Gold dataset.
 Re-running is safe and idempotent: already-downloaded reports and
 already-extracted tables are skipped, and the Gold dataset is rebuilt
-in full from all available Silver data on each run.
+on each run from the Silver data for the selected fiscal years (by default,
+every year the downloader requests). Files for other years are left on disk
+but ignored.
 
 Individual stages can also be run independently, which is useful when
 iterating on a single part of the pipeline:
