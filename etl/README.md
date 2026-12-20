@@ -122,6 +122,7 @@ filter, aggregate, and join without reshaping.
 | *(numeric)* | Reported case count |
 | `DNR` | Data Not Received — the county did not report a figure for this period |
 | `TI` | Technical Issue — data collection was disrupted for this figure |
+| `N/A` | Not Applicable — the source report shows `N/A` for this figure |
 | *(empty)* | The source report left this cell blank |
 
 Coded and blank values are preserved as-is rather than removed or
