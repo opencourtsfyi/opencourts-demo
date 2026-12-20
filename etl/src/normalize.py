@@ -11,7 +11,7 @@ lineage record linking the Gold output back to every Silver file that fed it.
 
 import json
 import logging
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from pathlib import Path
 import re
 from typing import Any, Final
@@ -20,6 +20,7 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+from fiscal_year_filter import filter_by_fiscal_year
 from provenance import log_provenance
 
 logger = logging.getLogger(__name__)
@@ -411,8 +412,9 @@ class SilverToGoldNormalizer:
         output_dir: str | Path,
         provenance_dir: str | Path,
         output_filename: str = DEFAULT_OUTPUT_FILENAME,
+        fiscal_years: Collection[int] | None = None,
     ) -> pd.DataFrame:
-        """Reads Silver CSV files and writes normalized Gold CSV and Parquet."""
+        """Reads Silver CSV files, limited to fiscal_years if set, and writes normalized Gold CSV and Parquet."""
         input_path = Path(input_dir)
         output_path = Path(output_dir)
         provenance_path = Path(provenance_dir)
@@ -421,7 +423,7 @@ class SilverToGoldNormalizer:
         silver_files_used: list[str] = []
 
         # sorted() for deterministic, reproducible output across runs
-        for file_path in self.data_loader.find_csv_files(input_path):
+        for file_path in filter_by_fiscal_year(self.data_loader.find_csv_files(input_path), fiscal_years):
             logger.info(f"Starting extraction on: {file_path.name}")
             silver_files_used.append(file_path.name)
 
