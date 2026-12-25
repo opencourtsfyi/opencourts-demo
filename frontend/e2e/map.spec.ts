@@ -130,6 +130,39 @@ test.describe("Map View", () => {
     }
   });
 
+  test("keeps the expanded county table within a 375px viewport", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/");
+    await expect(page.locator("svg path.county-path").first()).toBeVisible();
+
+    await page.locator(".table-toggle-btn").click();
+    const tableWrapper = page.locator("#countyTableWrapper");
+    await expect(tableWrapper).toBeVisible();
+    await expect(page.locator(".county-periods-cell").first()).toBeVisible();
+
+    const captionBox = await page
+      .locator(".clearance-table caption")
+      .boundingBox();
+    const tableBox = await page.locator(".clearance-table").boundingBox();
+    expect(captionBox).not.toBeNull();
+    expect(tableBox).not.toBeNull();
+    if (captionBox && tableBox) {
+      expect(captionBox.width).toBeGreaterThan(tableBox.width * 0.9);
+    }
+
+    const overflow = await tableWrapper.evaluate(
+      (element) => element.scrollWidth - element.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(1);
+
+    const pageOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(pageOverflow).toBeLessThanOrEqual(1);
+  });
+
   test.describe("Issue #73 Three-Tier Completeness & Responsive Drawer", () => {
     test("opens side drawer on desktop and below-map drawer on mobile with broken line chart", async ({
       page,
@@ -609,6 +642,38 @@ test.describe("Map View", () => {
   test.describe("Accessibility (A11y) Keyboard Navigation and Axe Scans", () => {
     test.beforeEach(async ({ page }) => {
       await page.goto("/");
+    });
+
+    test("[A11y] skip links jump to the map and county table toggle", async ({
+      page,
+    }) => {
+      const skipToMap = page.getByRole("link", { name: "Skip to county map" });
+      const skipToTable = page.getByRole("link", {
+        name: "Skip to county table",
+      });
+
+      await page.keyboard.press("Tab");
+      await expect(skipToMap).toBeFocused();
+      await expect(skipToMap).toBeVisible();
+      await page.keyboard.press("Enter");
+      await expect(page.locator("#countyMap")).toBeFocused();
+
+      await skipToTable.focus();
+      await expect(skipToTable).toBeVisible();
+      await page.keyboard.press("Enter");
+      await expect(page.locator("#countyTableToggle")).toBeFocused();
+    });
+
+    test("[A11y] Tab from the map tab stop moves focus to the table toggle button", async ({
+      page,
+    }) => {
+      const tabStop = page.locator("svg path.county-path[tabindex='0']");
+      const toggleBtn = page.locator(".table-toggle-btn");
+
+      await expect(tabStop).toHaveCount(1);
+      await tabStop.focus();
+      await page.keyboard.press("Tab");
+      await expect(toggleBtn).toBeFocused();
     });
 
     test("[A11y] pressing Tab from the last map path moves focus to the table toggle button", async ({

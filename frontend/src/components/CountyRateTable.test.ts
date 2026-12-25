@@ -103,6 +103,12 @@ describe("CountyRateTable component", () => {
     expect(rows[1].querySelector(".county-periods-cell")?.textContent).toBe(
       "9/12 (75%)",
     );
+    expect(
+      rows[1].querySelector(".county-rate-cell")?.getAttribute("data-label"),
+    ).toBe(t("tableHeaderRate"));
+    expect(
+      rows[1].querySelector(".county-periods-cell")?.getAttribute("data-label"),
+    ).toBe(t("tableHeaderReportedPeriods"));
 
     expect(rows[2].querySelector(".county-name-cell")?.textContent).toBe(
       "Charleston",

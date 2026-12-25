@@ -57,6 +57,22 @@ describe("ClearancePage component", () => {
     expect(heading?.textContent).toBe(t("pageTitle"));
   });
 
+  it("renders skip links to the map and county table", () => {
+    renderClearancePage(root, { summaries: sampleSummaries, topology });
+
+    const skipLinks = Array.from(
+      root.querySelectorAll<HTMLAnchorElement>(".skip-link"),
+    );
+    expect(skipLinks.map((link) => link.textContent)).toEqual([
+      t("skipToMap"),
+      t("skipToTable"),
+    ]);
+    expect(skipLinks[0]?.getAttribute("href")).toBe("#countyMap");
+    expect(skipLinks[1]?.getAttribute("href")).toBe("#countyTableToggle");
+    expect(root.querySelector("#countyMap")).not.toBeNull();
+    expect(root.querySelector("#countyTableToggle")).not.toBeNull();
+  });
+
   it("renders the color legend with swatch indicators at the bottom of the map", () => {
     renderClearancePage(root, { summaries: sampleSummaries, topology });
 
@@ -288,9 +304,10 @@ describe("ClearancePage component", () => {
     expect(root.querySelectorAll(".loading-spinner")).toHaveLength(2);
     expect(root.querySelector(".map-box .data-loading")).not.toBeNull();
     expect(root.querySelector(".table-section .data-loading")).not.toBeNull();
+    expect(root.querySelector(".map-canvas svg.choropleth-svg")).not.toBeNull();
     expect(
       root.querySelector("svg.choropleth-svg")?.classList.contains("hidden"),
-    ).toBe(true);
+    ).toBe(false);
     expect(
       root.querySelector("table.clearance-table")?.classList.contains("hidden"),
     ).toBe(true);

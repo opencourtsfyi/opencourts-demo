@@ -138,18 +138,21 @@ export function renderCountyRateTable(
 
       const rateCell = document.createElement("td");
       rateCell.className = `county-rate-cell ${statusClass}`;
+      rateCell.dataset.label = t("tableHeaderRate");
       rateCell.textContent = metrics.isSufficientData
         ? formatClearanceRate(metrics.clearanceRate)
         : t("insufficientDataLabel");
 
       const completenessCell = document.createElement("td");
       completenessCell.className = "county-completeness-cell";
+      completenessCell.dataset.label = t("tableHeaderCompleteness");
       completenessCell.textContent = getCompletenessText(
         metrics.completenessTier,
       );
 
       const periodsCell = document.createElement("td");
       periodsCell.className = "county-periods-cell";
+      periodsCell.dataset.label = t("tableHeaderReportedPeriods");
       if (metrics.totalPeriods > DATE_SELECTION_CONSTRAINTS.EMPTY_COUNT) {
         const pct = Math.round(
           metrics.completenessRatio * COMPLETENESS_CONFIG.PERCENT_MULTIPLIER,
