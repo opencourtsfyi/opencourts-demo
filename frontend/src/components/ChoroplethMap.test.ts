@@ -120,16 +120,58 @@ describe("ChoroplethMap component", () => {
   });
 
   describe("interactivity, selection, and accessibility", () => {
-    it("renders county paths with keyboard focusability and initial aria-pressed attribute", () => {
+    it("renders county paths with a single tab stop and initial aria-pressed attribute", () => {
       const svg = renderChoroplethMap(sampleSummaries, topology);
       const paths = svg.querySelectorAll<SVGPathElement>("path.county-path");
 
       expect(paths.length).toBeGreaterThan(0);
+      expect(paths[0]?.getAttribute("tabindex")).toBe("0");
+      for (const path of Array.from(paths).slice(1)) {
+        expect(path.getAttribute("tabindex")).toBe("-1");
+      }
       for (const path of paths) {
-        expect(path.getAttribute("tabindex")).toBe("0");
         expect(path.getAttribute("aria-pressed")).toBe("false");
         expect(path.classList.contains("is-selected")).toBe(false);
       }
+    });
+
+    it("makes the selected county the map tab stop", () => {
+      const svg: SVGSVGElement = (renderChoroplethMap as any)(
+        sampleSummaries,
+        topology,
+        undefined,
+        "Aiken",
+      );
+      const aikenPath = svg.querySelector('path[data-county="Aiken"]');
+      const firstPath = svg.querySelector("path.county-path");
+
+      expect(aikenPath?.getAttribute("tabindex")).toBe("0");
+      if (firstPath !== aikenPath) {
+        expect(firstPath?.getAttribute("tabindex")).toBe("-1");
+      }
+    });
+
+    it("moves focus between counties with arrow keys", () => {
+      const svg = renderChoroplethMap(sampleSummaries, topology);
+      const container = document.createElement("div");
+      container.appendChild(svg);
+      document.body.appendChild(container);
+
+      const paths = svg.querySelectorAll<SVGPathElement>("path.county-path");
+      const firstPath = paths[0];
+      const secondPath = paths[1];
+      expect(firstPath).toBeTruthy();
+      expect(secondPath).toBeTruthy();
+
+      firstPath?.focus();
+      firstPath?.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
+      );
+      expect(document.activeElement).toBe(secondPath);
+      expect(secondPath?.getAttribute("tabindex")).toBe("0");
+      expect(firstPath?.getAttribute("tabindex")).toBe("-1");
+
+      container.remove();
     });
 
     it("applies is-selected class and aria-pressed='true' to the path matching selectedCounty", () => {

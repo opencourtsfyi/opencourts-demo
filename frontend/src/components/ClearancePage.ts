@@ -37,6 +37,32 @@ const DEFAULT_AVAILABLE_RANGE: DateRangeFilter = {
   end: { year: 2026, month: 6 },
 };
 
+const PAGE_IDS = {
+  COUNTY_MAP: "countyMap",
+  COUNTY_TABLE_TOGGLE: "countyTableToggle",
+} as const;
+
+function createSkipLinks(): HTMLElement {
+  const skipNav = document.createElement("nav");
+  skipNav.className = "skip-links";
+  skipNav.setAttribute("aria-label", t("skipLinksLabel"));
+
+  const skipToMap = document.createElement("a");
+  skipToMap.className = "skip-link";
+  skipToMap.href = `#${PAGE_IDS.COUNTY_MAP}`;
+  skipToMap.tabIndex = 0;
+  skipToMap.textContent = t("skipToMap");
+
+  const skipToTable = document.createElement("a");
+  skipToTable.className = "skip-link";
+  skipToTable.href = `#${PAGE_IDS.COUNTY_TABLE_TOGGLE}`;
+  skipToTable.tabIndex = 0;
+  skipToTable.textContent = t("skipToTable");
+
+  skipNav.append(skipToMap, skipToTable);
+  return skipNav;
+}
+
 function createLegend(): HTMLElement {
   const legendContainer = document.createElement("div");
   legendContainer.className = "clearance-legend";
@@ -142,6 +168,12 @@ export function renderClearancePage(
   }
   const mainElement = main;
 
+  let skipNav = main.querySelector<HTMLElement>(".skip-links");
+  if (!skipNav) {
+    skipNav = createSkipLinks();
+    main.insertBefore(skipNav, main.firstChild);
+  }
+
   let header = main.querySelector<HTMLElement>(".clearance-header");
   if (!header) {
     header = document.createElement("header");
@@ -215,6 +247,8 @@ export function renderClearancePage(
     mapSection.className = "map-box";
     workspace.appendChild(mapSection);
   }
+  mapSection.id = PAGE_IDS.COUNTY_MAP;
+  mapSection.tabIndex = -1;
 
   let drawerSlot = workspace.querySelector<HTMLElement>(".drawer-slot");
   if (!drawerSlot) {
@@ -295,6 +329,7 @@ export function renderClearancePage(
   mapSection.setAttribute("aria-busy", isLoading ? "true" : "false");
   mapSection.classList.toggle("hidden", hasLoadError);
   drawerSlot.classList.toggle("hidden", hasLoadError);
+  skipNav.classList.toggle("hidden", hasLoadError);
 
   const mapHeading = document.createElement("h2");
   mapHeading.id = "mapHeading";
@@ -317,19 +352,15 @@ export function renderClearancePage(
     "mapHeading",
   );
   const legend = createLegend();
+  const mapCanvas = document.createElement("div");
+  mapCanvas.className = "map-canvas";
   if (!hasLoadError) {
     if (isLoading) {
-      map.classList.add("hidden");
-      mapSection.append(
-        mapHeading,
-        mapDateRange,
-        createLoadingIndicator(),
-        map,
-        legend,
-      );
+      mapCanvas.append(map, createLoadingIndicator());
     } else {
-      mapSection.append(mapHeading, mapDateRange, map, legend);
+      mapCanvas.append(map);
     }
+    mapSection.append(mapHeading, mapDateRange, mapCanvas, legend);
   }
 
   updateDrawer(currentSelectedCounty, false);
@@ -351,6 +382,7 @@ export function renderClearancePage(
 
   const toggleBtn = document.createElement("button");
   toggleBtn.type = "button";
+  toggleBtn.id = PAGE_IDS.COUNTY_TABLE_TOGGLE;
   toggleBtn.className = "table-toggle-btn";
   toggleBtn.setAttribute("aria-controls", "countyTableWrapper");
   toggleBtn.setAttribute("aria-expanded", wasTableExpanded ? "true" : "false");

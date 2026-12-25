@@ -64,14 +64,15 @@ export const TOOLTIP_CONFIG = {
 
 export const CHART_DIMENSIONS = {
   WIDTH: 340,
-  HEIGHT: 190,
+  HEIGHT: 210,
   PADDING_TOP: 20,
   PADDING_RIGHT: 16,
-  PADDING_BOTTOM: 38,
-  PADDING_LEFT: 42,
+  PADDING_BOTTOM: 48,
+  PADDING_LEFT: 52,
   POINT_RADIUS: 4,
   MISSING_MARKER_SIZE: 4,
   MISSING_MARKER_OFFSET: 12,
+  AXIS_LABEL_INSET: 12,
 } as const;
 
 // Same-origin path. Vite proxies `/api` to the Flask server in dev and preview

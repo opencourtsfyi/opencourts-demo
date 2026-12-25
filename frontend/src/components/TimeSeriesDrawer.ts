@@ -242,7 +242,10 @@ function renderTimeSeriesSvg(
     const startLabel = document.createElementNS(SVG_NS, "text");
     startLabel.setAttribute("class", "chart-axis-label");
     startLabel.setAttribute("x", String(xForIndex(0)));
-    startLabel.setAttribute("y", String(CHART_DIMENSIONS.HEIGHT - 8));
+    startLabel.setAttribute(
+      "y",
+      String(CHART_DIMENSIONS.HEIGHT - CHART_DIMENSIONS.AXIS_LABEL_INSET),
+    );
     startLabel.setAttribute("text-anchor", "start");
     startLabel.textContent = formatMonthYear({
       year: first.year,
@@ -254,7 +257,10 @@ function renderTimeSeriesSvg(
       const endLabel = document.createElementNS(SVG_NS, "text");
       endLabel.setAttribute("class", "chart-axis-label");
       endLabel.setAttribute("x", String(xForIndex(series.length - 1)));
-      endLabel.setAttribute("y", String(CHART_DIMENSIONS.HEIGHT - 8));
+      endLabel.setAttribute(
+        "y",
+        String(CHART_DIMENSIONS.HEIGHT - CHART_DIMENSIONS.AXIS_LABEL_INSET),
+      );
       endLabel.setAttribute("text-anchor", "end");
       endLabel.textContent = formatMonthYear({
         year: last.year,

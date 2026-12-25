@@ -28,6 +28,47 @@ export type ScTopology = Topology<{
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const PATTERN_SIZE = 8;
+const MAP_TABINDEX = {
+  STOP: "0",
+  SKIP: "-1",
+} as const;
+const MAP_NAV_STEP = 1;
+const MAP_NAV_NEXT_KEYS = new Set(["ArrowRight", "ArrowDown"]);
+const MAP_NAV_PREV_KEYS = new Set(["ArrowLeft", "ArrowUp"]);
+
+function countyPaths(svgElement: SVGSVGElement): SVGPathElement[] {
+  return Array.from(
+    svgElement.querySelectorAll<SVGPathElement>("path.county-path"),
+  );
+}
+
+function setMapTabStop(
+  paths: readonly SVGPathElement[],
+  activePath: SVGPathElement,
+): void {
+  for (const path of paths) {
+    path.setAttribute(
+      "tabindex",
+      path === activePath ? MAP_TABINDEX.STOP : MAP_TABINDEX.SKIP,
+    );
+  }
+}
+
+function focusAdjacentCounty(
+  svgElement: SVGSVGElement,
+  currentPath: SVGPathElement,
+  step: number,
+): void {
+  const paths = countyPaths(svgElement);
+  const currentIndex = paths.indexOf(currentPath);
+  if (currentIndex < 0 || paths.length === 0) {
+    return;
+  }
+  const nextIndex = (currentIndex + step + paths.length) % paths.length;
+  const nextPath = paths[nextIndex];
+  setMapTabStop(paths, nextPath);
+  nextPath.focus();
+}
 
 function formatCompletenessText(metrics: CountySummaryMetrics): string {
   const percent = Math.round(
@@ -189,7 +230,7 @@ export function renderChoroplethMap(
       return `county-path ${statusClass}${isSelected ? " is-selected" : ""}`;
     })
     .attr("data-county", (d) => d.properties?.name ?? "")
-    .attr("tabindex", "0")
+    .attr("tabindex", MAP_TABINDEX.SKIP)
     .attr("role", "button")
     .attr("aria-label", (d) => {
       const countyName = d.properties?.name ?? "";
@@ -233,6 +274,7 @@ export function renderChoroplethMap(
     })
     .on("focus", (event: FocusEvent, d) => {
       const pathEl = event.currentTarget as SVGPathElement;
+      setMapTabStop(countyPaths(svgElement), pathEl);
       if (isPointerDown || hoveredPath === pathEl) {
         return;
       }
@@ -260,14 +302,25 @@ export function renderChoroplethMap(
       );
     })
     .on("keydown", (event: KeyboardEvent, d) => {
+      const pathEl = event.currentTarget as SVGPathElement;
       if (event.key === "Escape") {
         tooltip.hide();
+        return;
+      }
+      if (
+        MAP_NAV_NEXT_KEYS.has(event.key) ||
+        MAP_NAV_PREV_KEYS.has(event.key)
+      ) {
+        event.preventDefault();
+        const step = MAP_NAV_NEXT_KEYS.has(event.key)
+          ? MAP_NAV_STEP
+          : -MAP_NAV_STEP;
+        focusAdjacentCounty(svgElement, pathEl, step);
         return;
       }
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
         const countyName = d.properties?.name ?? "";
-        const pathEl = event.currentTarget as SVGPathElement;
         const isSelected = pathEl.classList.contains("is-selected");
         const nextSelected = isSelected ? null : countyName;
         onSelectCounty?.(nextSelected);
@@ -279,6 +332,15 @@ export function renderChoroplethMap(
         );
       }
     });
+
+  const renderedPaths = countyPaths(svgElement);
+  const selectedPath = renderedPaths.find((path) =>
+    path.classList.contains("is-selected"),
+  );
+  const initialTabStop = selectedPath ?? renderedPaths[0];
+  if (initialTabStop) {
+    setMapTabStop(renderedPaths, initialTabStop);
+  }
 
   return svgElement;
 }
